@@ -16,6 +16,7 @@ diff of `tests/snapshot.txt`: it lists exactly what changed in prices, odds and 
 | Collections | `src/shared/Config/Collections.luau` |
 | Perk tree: prices, unlock thresholds, effect strength, names and descriptions | `src/shared/Config/Perks.luau` |
 | Drop effects and their prices | `src/shared/Config/DropEffects.luau` |
+| Robux offers: ids, prices, VIP bonus, coin pack sizes (see `docs/MONETIZATION.md`) | `src/shared/Config/Monetization.luau` |
 | Quality condition names and colors | `src/shared/Config/Conditions.luau` |
 | Sounds | `src/shared/Config/Sounds.luau` |
 | Interface colors, fonts, corners, outlines | `src/shared/Config/UiTheme.luau` |
