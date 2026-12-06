@@ -1,98 +1,101 @@
 --!strict
--- Rules of the perk tree shown to the player: which nodes of a branch are visible and where they stand.
--- A node is one step of a perk (Catalog.PerkNodes). Purely a view: buying rules are in Catalog.
+-- Rules of the perk tree shown to the player: which perks of a branch are visible and where they stand.
+-- One node per perk; its levels are shown on the node. Purely a view: buying rules are in Catalog.
 local Catalog = require(script.Parent.Catalog)
 
--- owned: bought; available: the previous step is bought; hidden: one step further, shown as "?".
+-- owned: every level bought; available: the parent level is reached, levels remain;
+-- hidden: the parent is open but its required level is not reached yet, shown as "?".
 export type State = "owned" | "available" | "hidden"
 -- Column grows with the distance from the branch root, Row separates side chains.
 export type Cell = { Column: number, Row: number }
 
 local PerkTree = {}
 
-local function bought(levels: { [string]: number }, node: Catalog.Perk): boolean
-	return (levels[node.Base :: string] or 0) >= (node.Step :: number)
+local function opened(levels: { [string]: number }, perk: Catalog.Perk): boolean
+	return not perk.Parent or (levels[perk.Parent] or 0) >= (perk.Required or 1)
 end
 
-local function branchNodes(branch: string): { Catalog.Perk }
+local function branchPerks(branch: string): { Catalog.Perk }
 	local list = {}
-	for _, node in Catalog.PerkNodes do
-		if node.Branch == branch then
-			table.insert(list, node)
+	for _, perk in Catalog.Perks do
+		if perk.Branch == branch then
+			table.insert(list, perk)
 		end
 	end
 	return list
 end
 
--- Visible nodes of a branch. Empty when the whole branch is still locked.
--- levels are saved perk levels, not node levels.
+-- Visible perks of a branch. Empty when the whole branch is still locked.
 function PerkTree.states(branch: string, levels: { [string]: number }): { [string]: State }
-	local nodes = branchNodes(branch)
+	local perks = branchPerks(branch)
 	local result: { [string]: State } = {}
-	local opened = false
-	for _, node in nodes do
-		local parent = if node.Parent then Catalog.perk(node.Parent) else nil
-		if bought(levels, node) then
-			result[node.Key] = "owned"
-			opened = true
-		elseif not parent or bought(levels, parent) then
-			result[node.Key] = "available"
-			opened = true
+	for _, perk in perks do
+		if opened(levels, perk) then
+			result[perk.Key] = if (levels[perk.Key] or 0) >= #perk.Costs then "owned" else "available"
 		end
 	end
-	if not opened then
+	if next(result) == nil then
 		return {}
 	end
-	for _, node in nodes do
-		local parent = if node.Parent then Catalog.perk(node.Parent) else nil
-		if not result[node.Key] and parent then
-			-- A root waiting for another branch, or the step right after an available one.
-			if parent.Branch ~= branch or result[parent.Key] == "available" then
-				result[node.Key] = "hidden"
+	for _, perk in perks do
+		local parent = if perk.Parent then Catalog.perk(perk.Parent) else nil
+		if not result[perk.Key] and parent then
+			-- A root waiting for another branch, or a direct child of an open perk.
+			local shown = result[parent.Key]
+			if parent.Branch ~= branch or shown == "available" or shown == "owned" then
+				result[perk.Key] = "hidden"
 			end
 		end
 	end
 	return result
 end
 
--- The step of another branch that opens a locked branch.
-function PerkTree.unlockedBy(branch: string): Catalog.Perk?
-	for _, node in branchNodes(branch) do
-		local parent = if node.Parent then Catalog.perk(node.Parent) else nil
+-- The perk of another branch, and its level, that opens a locked branch.
+function PerkTree.unlockedBy(branch: string): (Catalog.Perk?, number)
+	for _, perk in branchPerks(branch) do
+		local parent = if perk.Parent then Catalog.perk(perk.Parent) else nil
 		if parent and parent.Branch ~= branch then
-			return parent
+			return parent, perk.Required or 1
 		end
 	end
-	return nil
+	return nil, 0
 end
 
--- Grid positions of the visible nodes: the next step of a perk continues its row,
--- every other child starts a new row below.
+-- Grid positions of the visible perks: the child needing the lowest parent level continues
+-- the row, every other child starts a new row below.
 function PerkTree.layout(branch: string, states: { [string]: State }): ({ [string]: Cell }, number, number)
 	local children: { [string]: { Catalog.Perk } } = {}
 	local roots: { Catalog.Perk } = {}
-	for _, node in branchNodes(branch) do
-		if not states[node.Key] then
+	for _, perk in branchPerks(branch) do
+		if not states[perk.Key] then
 			continue
 		end
-		local parent = node.Parent
+		local parent = perk.Parent
 		if parent and states[parent] then
 			children[parent] = children[parent] or {}
-			if parent == `{node.Base}#{(node.Step :: number) - 1}` then
-				table.insert(children[parent], 1, node)
-			else
-				table.insert(children[parent], node)
-			end
+			table.insert(children[parent], perk)
 		else
-			table.insert(roots, node)
+			table.insert(roots, perk)
+		end
+	end
+	for _, list in children do
+		-- Insertion sort keeps config order among equal requirements.
+		for index = 2, #list do
+			local perk = list[index]
+			local at = index
+			while at > 1 and (list[at - 1].Required or 1) > (perk.Required or 1) do
+				list[at] = list[at - 1]
+				at -= 1
+			end
+			list[at] = perk
 		end
 	end
 	local cells: { [string]: Cell } = {}
 	local columns, rows = 0, 0
-	local function place(node: Catalog.Perk, column: number, row: number): ()
-		cells[node.Key] = { Column = column, Row = row }
+	local function place(perk: Catalog.Perk, column: number, row: number): ()
+		cells[perk.Key] = { Column = column, Row = row }
 		columns = math.max(columns, column + 1)
-		for index, child in children[node.Key] or {} do
+		for index, child in children[perk.Key] or {} do
 			if index > 1 then
 				rows += 1
 			end
