@@ -11,7 +11,6 @@ local TableUtil = require(ReplicatedStorage.Shared.Util.TableUtil)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.Notices)
 
-local SESSION_SECONDS = 180
 type Profile = {
 	Data: Types.PlayerData,
 	Store: DataStore?,
@@ -20,32 +19,68 @@ type Profile = {
 	Ranked: number,
 	SessionId: string,
 }
+type FailedSave = { Data: Types.PlayerData, SessionId: string, Store: DataStore }
 local profiles: { [Player]: Profile } = {}
 local loading: { [Player]: boolean } = {}
+local failedSaves: { [number]: FailedSave } = {}
 local studioProgress: { [number]: Types.PlayerData } = {}
 local store: DataStore?
 local ordered: OrderedDataStore?
 local shuttingDown = false
+local shutdownDeadline = math.huge
 local pendingLoads = 0
 local PlayerDataService = {}
 
-local function keyFor(player: Player): string
-	return `player_{player.UserId}`
+local function keyFor(userId: number): string
+	return `player_{userId}`
 end
 
-local function retry(fn: () -> any): (boolean, any)
+local function retry(fn: () -> any, attempts: number?, onFail: ((attempt: number, err: any) -> ())?): (boolean, any)
+	local total = attempts or 3
 	local result: any
-	for attempt = 1, 3 do
+	for attempt = 1, total do
 		local ok
 		ok, result = pcall(fn)
 		if ok then
 			return true, result
 		end
-		if attempt < 3 then
-			task.wait(attempt)
+		if onFail then
+			onFail(attempt, result)
 		end
+		-- Backoff 1, 2, 4, 8, 8... s; never sleep past the server shutdown deadline.
+		local delay = math.min(2 ^ (attempt - 1), 8)
+		if attempt >= total or os.clock() + delay >= shutdownDeadline then
+			break
+		end
+		task.wait(delay)
 	end
 	return false, result
+end
+
+-- Writes a queued snapshot while the old session still owns the lock.
+-- Returns "saved", "lost" (the lock is gone: drop it, with the reason) or "error" (try again later).
+local function flushFailed(userId: number, entry: FailedSave): (string, string?)
+	local reason: string? = nil
+	local ok, result = pcall(function()
+		reason = nil
+		return entry.Store:UpdateAsync(keyFor(userId), function(previous)
+			if not (previous and previous.Session and previous.Session.Id == entry.SessionId) then
+				reason = if previous == nil
+					then "no record in the store"
+					elseif previous.Session == nil then "lock was already released"
+					else "another session took over the lock"
+				return nil
+			end
+			return { Data = entry.Data, Session = nil }, { userId }
+		end)
+	end)
+	if not ok then
+		return "error"
+	end
+	if result then
+		return "saved"
+	end
+	return "lost", reason
 end
 
 local function migrate(saved: any): Types.PlayerData
@@ -79,41 +114,69 @@ local function load(player: Player): ()
 	end
 	local data = if memoryOnly then migrate(studioProgress[player.UserId]) else migrate(nil)
 	if currentStore then
-		local deadline = os.clock() + 12
+		local deadline = os.clock() + Config.LoadWaitSeconds
+		local queued = failedSaves[player.UserId]
+		local busy = false
+		local unreadable: string? = nil
 		repeat
 			local ok, saved = retry(function()
-				return currentStore:UpdateAsync(keyFor(player), function(previous)
+				busy = false
+				unreadable = nil
+				return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
 					if previous ~= nil and type(previous) ~= "table" then
+						unreadable = "the stored record is not a table"
 						return nil
 					end
 					local lock = if previous then previous.Session else nil
-					if lock and lock.Id ~= sessionId and lock.Expires > os.time() then
+					-- A snapshot that failed to save earlier on this server is newer than the store.
+					local ownQueued = queued ~= nil and lock ~= nil and lock.Id == queued.SessionId
+					if not ownQueued and lock and lock.Id ~= sessionId and lock.Expires > os.time() then
+						busy = true
 						return nil
 					end
-					local raw = if type(previous) == "table" then previous.Data or previous else nil
+					local raw = if ownQueued and queued
+						then queued.Data
+						elseif type(previous) == "table" then previous.Data or previous
+						else nil
 					if raw and (raw.Version or 1) > Config.DataSchemaVersion then
+						unreadable = `the stored data version {raw.Version} is newer than {Config.DataSchemaVersion}`
 						return nil
 					end
-					return { Data = migrate(raw), Session = { Id = sessionId, Expires = os.time() + SESSION_SECONDS } }, {
+					return {
+						Data = migrate(raw),
+						Session = { Id = sessionId, Expires = os.time() + Config.SessionLockSeconds },
+					}, {
 						player.UserId,
 					}
 				end)
 			end)
 			if ok and saved then
 				data = saved.Data
+				failedSaves[player.UserId] = nil
 				break
 			end
-			if not ok or os.clock() >= deadline or player.Parent ~= Players or shuttingDown then
+			if ok and unreadable then
+				-- Waiting cannot fix this; refuse to overwrite the record and leave at once.
+				warn(`[PlayerDataService] Cannot load {player.UserId}: {unreadable}`)
 				player:Kick(Texts.loadFailed)
 				return
 			end
-			task.wait(1)
+			if not ok or os.clock() >= deadline or player.Parent ~= Players or shuttingDown then
+				if ok and busy then
+					warn(
+						`[PlayerDataService] Session lock of {player.UserId} is still held after {Config.LoadWaitSeconds}s`
+					)
+				end
+				player:Kick(if ok and busy then Texts.sessionBusy else Texts.loadFailed)
+				return
+			end
+			task.wait(2)
 		until false
 	end
 	if player.Parent ~= Players or shuttingDown then
 		if currentStore then
 			retry(function()
-				return currentStore:UpdateAsync(keyFor(player), function(previous)
+				return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
 					if previous and previous.Session and previous.Session.Id == sessionId then
 						previous.Session = nil
 						return previous, { player.UserId }
@@ -148,18 +211,32 @@ local function save(player: Player, closing: boolean)
 	local currentStore = profile.Store
 	local snapshot = TableUtil.deepCopy(profile.Data)
 	if currentStore then
-		local ok, result = retry(function()
-			return currentStore:UpdateAsync(keyFor(player), function(previous)
-				if not (previous and previous.Session and previous.Session.Id == profile.SessionId) then
-					return nil
-				end
-				local lock = if closing then nil else { Id = profile.SessionId, Expires = os.time() + SESSION_SECONDS }
-				return { Data = snapshot, Session = lock }, { player.UserId }
-			end)
-		end)
-		if not ok or not result then
-			warn(`[PlayerDataService] Failed to save {player.UserId}: {result}`)
-			if not closing and not result and ok then
+		local attempts = if closing then Config.SaveRetryAttempts else 3
+		local ok, result = retry(
+			function()
+				return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
+					if not (previous and previous.Session and previous.Session.Id == profile.SessionId) then
+						return nil
+					end
+					local lock = if closing
+						then nil
+						else { Id = profile.SessionId, Expires = os.time() + Config.SessionLockSeconds }
+					return { Data = snapshot, Session = lock }, { player.UserId }
+				end)
+			end,
+			attempts,
+			function(attempt, err)
+				warn(`[PlayerDataService] save failed userId={player.UserId} attempt={attempt}/{attempts}: {err}`)
+			end
+		)
+		if not ok then
+			if closing then
+				failedSaves[player.UserId] = { Data = snapshot, SessionId = profile.SessionId, Store = currentStore }
+				warn(`[PlayerDataService] userId={player.UserId} queued for background retry`)
+			end
+		elseif not result then
+			warn(`[PlayerDataService] userId={player.UserId} LOST: another session owns the lock, the save was skipped`)
+			if not closing then
 				player:Kick(Texts.sessionEnded)
 			end
 		elseif ordered and snapshot.Earned > profile.Ranked then
@@ -197,7 +274,7 @@ function PlayerDataService:Init(): ()
 		warn(`[PlayerDataService] DataStore unavailable: {result}`)
 	end
 	local rankingOk, rankingStore = pcall(function()
-		return DataStoreService:GetOrderedDataStore("LifetimeCoinsEarned_v1")
+		return DataStoreService:GetOrderedDataStore(Config.RankingStoreName)
 	end)
 	if rankingOk then
 		ordered = rankingStore
@@ -230,14 +307,51 @@ function PlayerDataService:Start(): ()
 	for _, player in Players:GetPlayers() do
 		task.spawn(loadProfile, player)
 	end
+	task.spawn(function()
+		while not shuttingDown do
+			task.wait(Config.FailedSaveRetryInterval)
+			for userId, entry in failedSaves do
+				local result, reason = flushFailed(userId, entry)
+				if result == "saved" then
+					failedSaves[userId] = nil
+					warn(`[PlayerDataService] userId={userId} saved after background retry`)
+				elseif result == "lost" then
+					failedSaves[userId] = nil
+					warn(`[PlayerDataService] userId={userId} LOST: snapshot discarded, {reason}`)
+				end
+			end
+		end
+	end)
 	game:BindToClose(function()
 		shuttingDown = true
+		shutdownDeadline = os.clock() + 27
 		for player in profiles do
 			task.spawn(save, player, true)
 		end
-		local deadline = os.clock() + 25
-		while (next(profiles) or pendingLoads > 0) and os.clock() < deadline do
+		while (next(profiles) or pendingLoads > 0) and os.clock() < shutdownDeadline do
 			task.wait(0.1)
+		end
+		-- Flush the queue in parallel so one slow request cannot starve the others.
+		local flushing = 0
+		for userId, entry in failedSaves do
+			flushing += 1
+			task.spawn(function()
+				local result, reason = flushFailed(userId, entry)
+				if result == "saved" then
+					failedSaves[userId] = nil
+				elseif result == "lost" then
+					failedSaves[userId] = nil
+					warn(`[PlayerDataService] userId={userId} LOST: snapshot discarded, {reason}`)
+				end
+				flushing -= 1
+			end)
+		end
+		local flushDeadline = shutdownDeadline + 2
+		while flushing > 0 and os.clock() < flushDeadline do
+			task.wait(0.1)
+		end
+		for userId in failedSaves do
+			warn(`[PlayerDataService] userId={userId} DROPPED: server closing, progress not saved`)
 		end
 	end)
 	while not shuttingDown do

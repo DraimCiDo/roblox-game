@@ -23,9 +23,14 @@ local DEFAULT_DATA: Types.PlayerData = {
 
 return table.freeze({
 	DataStoreName = "PlayerData_v1",
+	RankingStoreName = "LifetimeCoinsEarned_v1",
 	DataSchemaVersion = 3,
 	DefaultData = table.freeze(DEFAULT_DATA),
 	AutosaveInterval = 45,
+	SessionLockSeconds = 180,
+	LoadWaitSeconds = 30,
+	SaveRetryAttempts = 6,
+	FailedSaveRetryInterval = 10,
 	MaxPlayers = 6,
 	OrderPrice = 2500,
 	DailySeconds = 900,
