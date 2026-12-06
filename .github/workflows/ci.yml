@@ -36,6 +36,7 @@ jobs:
           lune run tests/snapshot.luau
           lune run tests/perktree.luau
           lune run tests/mop.luau
+          lune run tests/monetization.luau
 
       - name: Сохранить сборку
         uses: actions/upload-artifact@v7
