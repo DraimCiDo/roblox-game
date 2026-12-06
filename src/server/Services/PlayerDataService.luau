@@ -244,7 +244,7 @@ function PlayerDataService:Init(): ()
 		warn(`[PlayerDataService] DataStore unavailable: {result}`)
 	end
 	local rankingOk, rankingStore = pcall(function()
-		return DataStoreService:GetOrderedDataStore("LifetimeCoinsEarned_v1")
+		return DataStoreService:GetOrderedDataStore(Config.RankingStoreName)
 	end)
 	if rankingOk then
 		ordered = rankingStore
