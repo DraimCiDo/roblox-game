@@ -39,6 +39,12 @@ Vinegar puts a literal `studio` argument before ours). Until a working launch fo
 `~/.var/app/org.vinegarhq.Vinegar/data/vinegar/places/game.rbxl` once with File > Open from File. After that Studio stays up and
 `up.sh` only checks it.
 
+## Opening the cloud place ("CONTAINERS TEST")
+Do not launch it by URI. `roblox-studio:1+launchmode:edit+task:EditPlace+placeId:...` without a universe id fails with
+"We could not open the place [0]. Error fetching latest place version". `vinegar <word>` also passes `<word>` straight to Studio
+(`vinegar kill` starts a Studio instead of killing one). After `up.sh` or a restart, pick the place by hand in the Studio start page
+(My Experiences / Recent) once; Rojo reconnects on its own.
+
 ## One-time manual steps (cannot be done by command)
 1. **Script Injection for the Rojo plugin.** Studio asks for it once per plugin and stores the answer in your Roblox account. Open Plugins > Manage Plugins > Rojo and allow script injection. The Rojo plugin already has auto-reconnect and no confirmation dialog.
 2. **Enable Studio Access to API Services.** It is a place setting changed in Home > Game Settings > Security, and Roblox docs say these settings are not reachable by scripts. A generated `build/game.rbxl` does not carry it, and this project does not need real DataStore access in Studio, so leave it off.
