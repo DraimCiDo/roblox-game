@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-# Checks the Studio MCP chain: bridge binary, wrapper, and a real list_roblox_studios call.
-# UNVERIFIED: the JSON-RPC handshake below was not run on this machine yet.
+# Read-only check of the Studio MCP chain: wrapper, bridge, connected Studios, open place.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-wrapper="$HOME/.local/bin/roblox-studio-mcp"
-[ -x "$wrapper" ] || { echo "missing wrapper: $wrapper" >&2; exit 1; }
+[ -x "$HOME/.local/bin/roblox-studio-mcp" ] || { echo "missing wrapper: ~/.local/bin/roblox-studio-mcp" >&2; exit 1; }
 echo "wrapper: ok"
-studio_running && echo "studio: running" || echo "studio: NOT running (list will be empty)"
-
-out="$( { printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"mcp-check","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_roblox_studios","arguments":{}}}'
-  sleep 4; } | timeout 10 "$wrapper" 2>/dev/null || true)"
-echo "$out" | grep -q '"id":2' || { echo "bridge: no answer to list_roblox_studios" >&2; exit 2; }
-echo "bridge answered:"; echo "$out" | grep '"id":2' | cut -c1-400
+studio_running && echo "studio process: running" || echo "studio process: NOT running"
+found=0
+while IFS=$'\t' read -r id name; do
+  [ -n "$id" ] || continue; found=1
+  if studio_place_open "$id"; then echo "mcp: $name ($id) place open"; else echo "mcp: $name ($id) connected, NO place open"; fi
+done < <(mcp_studios 10)
+[ "$found" = 1 ] || { echo "mcp: no Studio connected" >&2; exit 2; }

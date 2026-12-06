@@ -1,19 +1,41 @@
 # Dev automation on Linux (CachyOS, Vinegar)
 
-Scripts live in `scripts/dev/`. Studio runs through the Vinegar flatpak (`org.vinegarhq.Vinegar`).
+Everything lives in `scripts/dev/`. Studio runs through the Vinegar flatpak (`org.vinegarhq.Vinegar`).
 
-| Script | What it does | Status |
+## For agents: bring everything up
+
+```bash
+scripts/dev/up.sh            # Rojo + build + Studio + MCP check; idempotent
+scripts/dev/up.sh --no-build # skip the rojo build
+scripts/dev/mcp-check.sh     # read-only status of the MCP chain
+```
+
+`up.sh` starts or repairs `rojo serve` (port 34872), builds `build/game.rbxl`, copies it into the Vinegar data dir and opens it in Studio, then waits until MCP reports a Studio with an open place. Output is mirrored to `~/.local/state/roblox-dev/up.log`; Studio output goes to `studio.log` there. Concurrent calls queue on a lock.
+
+| Exit code | Meaning | What to do |
 |---|---|---|
-| `rojo.sh status/start/stop/restart/build` | One `rojo serve` on port 34872; `build` writes `build/game.rbxl` | checked: status, build, dry run |
-| `studio.sh status/start [file]/stop` | Start Studio via Vinegar (optionally with a built `.rbxl`); `stop` asks for confirmation | Vinegar CLI calls unverified |
-| `rojo-plugin-settings.sh [--apply]` | Sets `Rojo_confirmationBehavior=Never`, `Rojo_autoReconnect=true` in the plugin `settings.json`; dry run by default, refuses while Studio runs, keeps a backup | checked: status, build, dry run |
-| `mcp-check.sh` | Checks the MCP wrapper and calls `list_roblox_studios` over stdio | unverified |
+| 0 | Ready | Call `list_roblox_studios` and use the `studio_id` |
+| 1 | Failed (Rojo, build, or Studio never showed a place) | Read the last lines of `up.log`, fix the cause, call again |
+| 3 | Studio runs but MCP sees no open place | Ask the owner. Closing Studio can lose unsaved work. After they agree, run `up.sh --restart` in a terminal and answer `y` |
 
-## What cannot be done by command
-- **Script Injection**: stored in the Wine registry (Qt binary format). Enable it once by hand.
-- **Enable Studio Access to API Services**: a universe setting on the Roblox site, not in the place file. Whether Open Cloud can set it is not confirmed.
-- The first Rojo connection to a new place may still need one click.
+Rules: never kill Studio yourself and never switch the place of a running Studio without the owner's confirmation. An already running, connected Studio is left alone, even if it has a different place open.
 
-## Notes
-- Open the built `build/game.rbxl` instead of a live Team Create place.
-- Never close Studio with unsaved work; `studio.sh stop` asks first.
+## Scripts
+| Script | Purpose |
+|---|---|
+| `up.sh` | The entry point above |
+| `rojo.sh status/start/stop/restart/build` | One `rojo serve`, and `build/game.rbxl` |
+| `studio.sh status/start [file]/stop` | Launch Studio via Vinegar; `stop` asks for confirmation on a terminal |
+| `mcp-check.sh`, `mcp_call.py` | MCP checks and a minimal stdio client for the bridge |
+| `rojo-plugin-settings.sh [--apply]` | Rojo plugin options (`confirmationBehavior=Never`, `autoReconnect=true`); dry run by default, refuses while Studio runs, keeps a backup |
+
+## Why the place is copied
+The Vinegar flatpak can only read its own data dir, Documents and Pictures. A path under `~/Projects` is invisible to Studio, so `up.sh` copies the build to `~/.var/app/org.vinegarhq.Vinegar/data/vinegar/places/` first.
+
+## One-time manual steps (cannot be done by command)
+1. **Script Injection for the Rojo plugin.** Studio asks for it once per plugin and stores the answer in your Roblox account. Open Plugins > Manage Plugins > Rojo and allow script injection. The Rojo plugin already has auto-reconnect and no confirmation dialog.
+2. **Enable Studio Access to API Services.** It is a place setting changed in Home > Game Settings > Security, and Roblox docs say these settings are not reachable by scripts. A generated `build/game.rbxl` does not carry it, and this project does not need real DataStore access in Studio, so leave it off.
+3. The first Rojo connection to a place may need one click on Connect.
+
+## What was verified
+See the PR description; anything not listed there was not run.
