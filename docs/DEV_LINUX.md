@@ -4,9 +4,9 @@ Scripts live in `scripts/dev/`. Studio runs through the Vinegar flatpak (`org.vi
 
 | Script | What it does | Status |
 |---|---|---|
-| `rojo.sh status/start/stop/restart/build` | One `rojo serve` on port 34872; `build` writes `build/game.rbxl` | syntax checked only |
+| `rojo.sh status/start/stop/restart/build` | One `rojo serve` on port 34872; `build` writes `build/game.rbxl` | checked: status, build, dry run |
 | `studio.sh status/start [file]/stop` | Start Studio via Vinegar (optionally with a built `.rbxl`); `stop` asks for confirmation | Vinegar CLI calls unverified |
-| `rojo-plugin-settings.sh [--apply]` | Sets `Rojo_confirmationBehavior=Never`, `Rojo_autoReconnect=true` in the plugin `settings.json`; dry run by default, refuses while Studio runs, keeps a backup | syntax checked only |
+| `rojo-plugin-settings.sh [--apply]` | Sets `Rojo_confirmationBehavior=Never`, `Rojo_autoReconnect=true` in the plugin `settings.json`; dry run by default, refuses while Studio runs, keeps a backup | checked: status, build, dry run |
 | `mcp-check.sh` | Checks the MCP wrapper and calls `list_roblox_studios` over stdio | unverified |
 
 ## What cannot be done by command

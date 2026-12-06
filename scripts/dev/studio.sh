@@ -10,6 +10,7 @@ case "${1:-status}" in
     if studio_running; then echo "studio already running; stop it first" >&2; exit 1; fi
     file="${2:-}"
     [ -z "$file" ] || [ -f "$file" ] || { echo "no such file: $file (run rojo.sh build)" >&2; exit 1; }
+    [ -z "$file" ] || file="$(realpath "$file")"
     nohup flatpak run "$VINEGAR_APP" studio ${file:+"$file"} >"${TMPDIR:-/tmp}/studio.log" 2>&1 &
     echo "studio launching; log: ${TMPDIR:-/tmp}/studio.log" ;;
   stop)
