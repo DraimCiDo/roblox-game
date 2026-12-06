@@ -17,7 +17,7 @@ function Loot.render(data: Types.View): ()
 	local caption = Components.text(summary, hint, 16, Style.Muted)
 	Components.place(caption, 14, 62, UDim.new(1, -28), 34)
 
-	local collect = (data.Perks.quickCollect or 0) > 0
+	local collect = (data.Perks.quickCollect or 0) > 0 or data.Passes.autoCollect == true
 	Components.row({
 		Name = Texts.quickCollect,
 		Icon = "magnet",

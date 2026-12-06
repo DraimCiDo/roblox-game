@@ -177,6 +177,7 @@ local function playerData(perks, opened: number)
 			["2"] = { Id = "b", Kind = "tv", Quality = 30 },
 		},
 		Orders = {},
+		Passes = {},
 	}
 end
 

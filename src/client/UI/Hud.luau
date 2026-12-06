@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Monetization = require(ReplicatedStorage.Shared.Config.Monetization)
 local Theme = require(ReplicatedStorage.Shared.Config.UiTheme)
 local Components = require(script.Parent.Components)
 local Icons = require(script.Parent.Icons)
@@ -246,7 +247,10 @@ function Hud.update(data: Types.View, canClaim: boolean): ()
 		Hud.notice(Format(Texts.levelUp, { level = level }))
 	end
 	lastLevel = level
-	queueLabel.Text = Format(Texts.ordersCount, { orders = data.Orders, maximum = 1 + (data.Perks.orders or 0) })
+	queueLabel.Text = Format(Texts.ordersCount, {
+		orders = data.Orders,
+		maximum = 1 + (data.Perks.orders or 0) + Monetization.extraOrderSlots(data.Passes),
+	})
 	-- Зелёная точка на «Перках», когда есть навык, который можно улучшить.
 	local upgradable = false
 	for _, perk in Catalog.Perks do

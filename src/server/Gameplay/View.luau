@@ -52,6 +52,7 @@ function View.get(player: Player): Types.View?
 		Effect = data.Effect,
 		Effects = data.Effects,
 		Mop = data.Mop,
+		Passes = data.Passes,
 	}
 end
 -- Папка leaderstats показывается в списке игроков Roblox: баланс и число открытых контейнеров.
@@ -138,7 +139,7 @@ function View.sync(player: Player, session: State.Session, scatter: boolean?): (
 		Catalog.level(data.Opened),
 		Economy.orderPrice(data),
 		#data.Orders,
-		1 + (data.Perks.orders or 0)
+		Economy.orderSlots(data)
 	)
 	World.UpdateDisplays(session.Plot, data.Displays)
 	World.SetEffect(session.Plot, data.Effect)
