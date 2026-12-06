@@ -279,7 +279,13 @@ function Hud.notice(message: string, warning: boolean?): ()
 
 	local toast = plate(toasts, Style.Ink, 14)
 	toast.LayoutOrder = toastSerial
+	-- A long message wraps onto more lines: the plate grows with the text instead of cutting the last word.
 	toast.Size = UDim2.new(1, 0, 0, 50)
+	toast.AutomaticSize = Enum.AutomaticSize.Y
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 15)
+	padding.PaddingBottom = UDim.new(0, 15)
+	padding.Parent = toast
 	local stroke = toast:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Color = tone
@@ -289,7 +295,9 @@ function Hud.notice(message: string, warning: boolean?): ()
 	scale.Parent = toast
 	local text = label(toast, message, 17, Style.Text)
 	text.TextWrapped = true
-	Components.place(text, 12, 0, UDim.new(1, -24), 50)
+	text.Position = UDim2.fromOffset(12, 0)
+	text.Size = UDim2.new(1, -24, 0, 0)
+	text.AutomaticSize = Enum.AutomaticSize.Y
 	text.TextXAlignment = Enum.TextXAlignment.Center
 	Style.tween(scale, { Scale = 1 }, 0.18, Enum.EasingStyle.Back)
 
