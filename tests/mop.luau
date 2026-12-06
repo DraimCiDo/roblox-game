@@ -51,7 +51,22 @@ expect(MopLogic.reward(100, 1, PRICE, R.HourCap * PRICE - 1) == R.Max, "cap star
 expect(MopLogic.reward(1, 0.01, 10, 0) >= 1, "reward is at least one coin")
 
 -- Pace at level 1: the best streak, a normal spot every 6 s and the cap keep income below 20 000 coins an hour.
-expect(R.HourCap * PRICE + (3600 / 6 - R.HourCap * PRICE / R.Max) * R.Max * R.CapFactor < 20000, "hourly income is bounded")
+local window = R.HourCap * PRICE
+expect(window + (R.WindowSeconds / 6 - window / R.Max) * R.Max * R.CapFactor < 20000, "hourly income is bounded")
+expect(R.CapFactor <= 0.1, "past the cap the reward falls to about a tenth")
+
+-- The hourly window is saved with the player: it survives rejoining and ends after WindowSeconds.
+-- Times are os.time() values, far past the zero HourStart of a fresh save.
+local T = 1800000000
+local mop = { Spots = 0, Upgrades = {}, HourStart = 0, HourEarned = 0 }
+expect(MopLogic.hourEarned(mop, T) == 0, "a fresh save has nothing earned")
+MopLogic.recordEarned(mop, 30, T)
+MopLogic.recordEarned(mop, 20, T + 500)
+expect(mop.HourStart == T and mop.HourEarned == 50, "payments add up inside one window")
+expect(MopLogic.hourEarned(mop, T + R.WindowSeconds - 1) == 50, "window still counts just before its end")
+expect(MopLogic.hourEarned(mop, T + R.WindowSeconds) == 0, "window ends after WindowSeconds")
+MopLogic.recordEarned(mop, 10, T + R.WindowSeconds)
+expect(mop.HourStart == T + R.WindowSeconds and mop.HourEarned == 10, "a new window starts with the next payment")
 
 -- Movement: walking pace passes, a teleport does not.
 expect(MopLogic.plausibleStep(1.6, 0.1, 16, 1.5, 0.6), "walking step is fine")

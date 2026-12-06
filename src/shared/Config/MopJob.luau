@@ -36,9 +36,11 @@ MopJob.Reward = {
 	StreakStep = 5,
 	Max = 30,
 	ReferencePrice = 2500,
-	-- After earning HourCap order prices within an hour, rewards are multiplied by CapFactor.
+	-- After earning HourCap order prices within an hour-long window, rewards are multiplied by CapFactor.
+	-- The window starts with the first reward and is saved with the player, so rejoining does not reset it.
 	HourCap = 3,
-	CapFactor = 0.5,
+	CapFactor = 0.1,
+	WindowSeconds = 3600,
 }
 
 MopJob.Spots = {
