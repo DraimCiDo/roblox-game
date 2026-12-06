@@ -30,6 +30,13 @@ jobs:
       - name: Сборка (Rojo)
         run: rojo build default.project.json -o build.rbxl
 
+      - name: Lune-тесты
+        run: |
+          lune run tests/requires.luau
+          lune run tests/snapshot.luau
+          lune run tests/perktree.luau
+          lune run tests/mop.luau
+
       - name: Сохранить сборку
         uses: actions/upload-artifact@v7
         with:
