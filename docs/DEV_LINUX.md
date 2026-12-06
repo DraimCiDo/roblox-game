@@ -32,6 +32,13 @@ Rules: never kill Studio yourself and never switch the place of a running Studio
 ## Why the place is copied
 The Vinegar flatpak can only read its own data dir, Documents and Pictures. A path under `~/Projects` is invisible to Studio, so `up.sh` copies the build to `~/.var/app/org.vinegarhq.Vinegar/data/vinegar/places/` first.
 
+## Known limitation: opening the place
+Studio starts and MCP connects, but passing the place file on the command line did not open it in tests
+(`vinegar studio <path>` and `vinegar studio -task EditFile -localPlaceFile Z:\...` both left Studio on the start page;
+Vinegar puts a literal `studio` argument before ours). Until a working launch form is found, open the staged
+`~/.var/app/org.vinegarhq.Vinegar/data/vinegar/places/game.rbxl` once with File > Open from File. After that Studio stays up and
+`up.sh` only checks it.
+
 ## One-time manual steps (cannot be done by command)
 1. **Script Injection for the Rojo plugin.** Studio asks for it once per plugin and stores the answer in your Roblox account. Open Plugins > Manage Plugins > Rojo and allow script injection. The Rojo plugin already has auto-reconnect and no confirmation dialog.
 2. **Enable Studio Access to API Services.** It is a place setting changed in Home > Game Settings > Security, and Roblox docs say these settings are not reachable by scripts. A generated `build/game.rbxl` does not carry it, and this project does not need real DataStore access in Studio, so leave it off.

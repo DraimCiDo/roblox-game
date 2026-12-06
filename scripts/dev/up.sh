@@ -72,7 +72,8 @@ else
 fi
 
 if ! names="$(wait_mcp "$wait_s")"; then
-  log "FAIL: Studio did not appear in MCP within ${wait_s}s. Studio log: $STATE_DIR/studio.log"
+  log "FAIL: no Studio with an open place within ${wait_s}s. Studio log: $STATE_DIR/studio.log"
+  log "If Studio sits on the start page, open the staged file once by hand: File > Open from File > $(stage_place "$place")"
   exit 1
 fi
 log "READY: rojo :$ROJO_PORT | studio: $names | mcp: ok"
