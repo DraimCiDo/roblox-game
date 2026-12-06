@@ -129,7 +129,10 @@ local function load(player: Player): ()
 					if raw and (raw.Version or 1) > Config.DataSchemaVersion then
 						return nil
 					end
-					return { Data = migrate(raw), Session = { Id = sessionId, Expires = os.time() + Config.SessionLockSeconds } }, {
+					return {
+						Data = migrate(raw),
+						Session = { Id = sessionId, Expires = os.time() + Config.SessionLockSeconds },
+					}, {
 						player.UserId,
 					}
 				end)
@@ -141,7 +144,9 @@ local function load(player: Player): ()
 			end
 			if not ok or os.clock() >= deadline or player.Parent ~= Players or shuttingDown then
 				if ok and busy then
-					warn(`[PlayerDataService] Session lock of {player.UserId} is still held after {Config.LoadWaitSeconds}s`)
+					warn(
+						`[PlayerDataService] Session lock of {player.UserId} is still held after {Config.LoadWaitSeconds}s`
+					)
 				end
 				player:Kick(if ok and busy then Texts.sessionBusy else Texts.loadFailed)
 				return
@@ -188,17 +193,23 @@ local function save(player: Player, closing: boolean)
 	local snapshot = TableUtil.deepCopy(profile.Data)
 	if currentStore then
 		local attempts = if closing then Config.SaveRetryAttempts else 3
-		local ok, result = retry(function()
-			return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
-				if not (previous and previous.Session and previous.Session.Id == profile.SessionId) then
-					return nil
-				end
-				local lock = if closing then nil else { Id = profile.SessionId, Expires = os.time() + Config.SessionLockSeconds }
-				return { Data = snapshot, Session = lock }, { player.UserId }
-			end)
-		end, attempts, function(attempt, err)
-			warn(`[PlayerDataService] save failed userId={player.UserId} attempt={attempt}/{attempts}: {err}`)
-		end)
+		local ok, result = retry(
+			function()
+				return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
+					if not (previous and previous.Session and previous.Session.Id == profile.SessionId) then
+						return nil
+					end
+					local lock = if closing
+						then nil
+						else { Id = profile.SessionId, Expires = os.time() + Config.SessionLockSeconds }
+					return { Data = snapshot, Session = lock }, { player.UserId }
+				end)
+			end,
+			attempts,
+			function(attempt, err)
+				warn(`[PlayerDataService] save failed userId={player.UserId} attempt={attempt}/{attempts}: {err}`)
+			end
+		)
 		if not ok then
 			if closing then
 				failedSaves[player.UserId] = { Data = snapshot, SessionId = profile.SessionId, Store = currentStore }
