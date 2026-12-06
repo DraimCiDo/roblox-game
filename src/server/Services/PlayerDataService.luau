@@ -117,11 +117,14 @@ local function load(player: Player): ()
 		local deadline = os.clock() + Config.LoadWaitSeconds
 		local queued = failedSaves[player.UserId]
 		local busy = false
+		local unreadable: string? = nil
 		repeat
 			local ok, saved = retry(function()
 				busy = false
+				unreadable = nil
 				return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
 					if previous ~= nil and type(previous) ~= "table" then
+						unreadable = "the stored record is not a table"
 						return nil
 					end
 					local lock = if previous then previous.Session else nil
@@ -136,6 +139,7 @@ local function load(player: Player): ()
 						elseif type(previous) == "table" then previous.Data or previous
 						else nil
 					if raw and (raw.Version or 1) > Config.DataSchemaVersion then
+						unreadable = `the stored data version {raw.Version} is newer than {Config.DataSchemaVersion}`
 						return nil
 					end
 					return {
@@ -150,6 +154,12 @@ local function load(player: Player): ()
 				data = saved.Data
 				failedSaves[player.UserId] = nil
 				break
+			end
+			if ok and unreadable then
+				-- Waiting cannot fix this; refuse to overwrite the record and leave at once.
+				warn(`[PlayerDataService] Cannot load {player.UserId}: {unreadable}`)
+				player:Kick(Texts.loadFailed)
+				return
 			end
 			if not ok or os.clock() >= deadline or player.Parent ~= Players or shuttingDown then
 				if ok and busy then
