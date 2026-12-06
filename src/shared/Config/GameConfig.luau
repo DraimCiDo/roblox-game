@@ -18,7 +18,7 @@ local DEFAULT_DATA: Types.PlayerData = {
 	DailyClaim = -1,
 	Effect = "standard",
 	Effects = {},
-	Mop = { Spots = 0, Upgrades = {} },
+	Mop = { Spots = 0, Upgrades = {}, HourStart = 0, HourEarned = 0 },
 }
 
 return table.freeze({

@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MopJob = require(ReplicatedStorage.Shared.Config.MopJob)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 local MopLogic = {}
 
@@ -32,6 +33,23 @@ function MopLogic.reward(count: number, kindReward: number, orderPrice: number, 
 		value *= R.CapFactor
 	end
 	return math.max(1, math.round(value))
+end
+
+-- Coins the job paid within the current window; 0 once the window is over.
+function MopLogic.hourEarned(mop: Types.MopProgress, time: number): number
+	if time >= mop.HourStart + MopJob.Reward.WindowSeconds then
+		return 0
+	end
+	return mop.HourEarned
+end
+
+-- Adds a payment to the window, starting a new one when the previous is over.
+function MopLogic.recordEarned(mop: Types.MopProgress, amount: number, time: number): ()
+	if time >= mop.HourStart + MopJob.Reward.WindowSeconds then
+		mop.HourStart = time
+		mop.HourEarned = 0
+	end
+	mop.HourEarned += amount
 end
 
 -- A character cannot move farther than its walk speed allows, with some slack for physics and lag.
