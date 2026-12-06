@@ -15,7 +15,8 @@ local Dirt = {}
 Dirt.MARKER_TAG = "MopMarker"
 
 local SPREAD = 2.6
-local HOLOGRAM = Color3.fromRGB(90, 230, 255)
+-- Bright lemon stands out against the cyan interface and floor (playtest 21.11: the marker was too dim).
+local HOLOGRAM = Color3.fromRGB(255, 236, 60)
 local rng = Random.new()
 
 local function neon(parent: Instance, name: string, size: Vector3, frame: CFrame, transparency: number): Part
@@ -46,18 +47,18 @@ local function marker(parent: Instance, center: Vector3, radius: number, caption
 		neon(
 			model,
 			"Кольцо",
-			Vector3.new(radius * 0.25, 0.12, 0.25),
+			Vector3.new(radius * 0.25, 0.16, 0.4),
 			CFrame.lookAt(at, center + Vector3.yAxis * 0.2),
-			0.2
+			0
 		)
 	end
 	local diamond = CFrame.new(center + Vector3.yAxis * 4.2) * CFrame.Angles(math.rad(45), 0, math.rad(45))
-	local gem = neon(model, "Ромб", Vector3.one * 0.6, diamond, 0.4)
+	local gem = neon(model, "Ромб", Vector3.one * 1.1, diamond, 0.1)
 
 	local light = Instance.new("PointLight")
 	light.Color = HOLOGRAM
-	light.Range = 10
-	light.Brightness = 0.8
+	light.Range = 16
+	light.Brightness = 2
 	light.Parent = gem
 
 	local billboard = Instance.new("BillboardGui")
