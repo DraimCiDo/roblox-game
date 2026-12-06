@@ -70,9 +70,14 @@ function Inventory.act(
 			State.tell(player, Texts.goToCollections)
 			return false
 		end
-		local replaced = data.Collections[item.Kind] ~= nil
+		local previous = data.Collections[item.Kind]
 		data.Collections[item.Kind] = item
-		State.tell(player, if replaced then Texts.collectionReplaced else Texts.collectionAdded)
+		State.tell(
+			player,
+			if previous
+				then Format(Texts.collectionReplaced, { old = previous.Quality, new = item.Quality })
+				else Texts.collectionAdded
+		)
 		Audio.to(player, "deposit")
 	elseif action == "display" and slotKey then
 		local stand = Plots.standPart(plot, slotKey)

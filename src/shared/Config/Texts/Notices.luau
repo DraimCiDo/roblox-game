@@ -21,7 +21,7 @@ return {
 	goToStorageToSell = "Подойдите к складу, чтобы продать находку.",
 	sold = "Продано · +{total} монет",
 	goToCollections = "Подойдите к терминалу коллекций.",
-	collectionReplaced = "Экземпляр в коллекции заменён.",
+	collectionReplaced = "Экземпляр в коллекции заменён: качество {old} → {new}.",
 	collectionAdded = "Экземпляр внесён в коллекцию.",
 	itemDisplayed = "Находка выставлена.",
 	recycled = "Утилизатор · {name} +{value}",
