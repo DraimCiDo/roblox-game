@@ -1,5 +1,5 @@
 --!strict
--- Perk tree: a tab per branch, a tidy left-to-right grid of the visible steps and a card with the
+-- Perk tree: a tab per branch, a tidy left-to-right grid of the visible perks and a card with the
 -- selected one. What is visible and where it stands is decided by Shared/PerkTree.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,11 +56,11 @@ function Perks.reset(): ()
 end
 
 local function infoFor(perk: Catalog.Perk, state: PerkTree.State, data: Types.View): Node.Info
-	local levels = Catalog.nodeLevels(data.Perks)
-	local cost = Catalog.perkCost(perk, 0, levels)
+	local level = math.min(data.Perks[perk.Key] or 0, #perk.Costs)
+	local cost = Catalog.perkCost(perk, level, data.Perks)
 	local reason: string? = nil
 	if state == "available" and cost then
-		reason = Catalog.perkLock(perk, 0, levels, data.Opened)
+		reason = Catalog.perkLock(perk, level, data.Perks, data.Opened)
 		if not reason then
 			if data.Coins < cost then
 				reason = Format(Texts.perkMissingCoins, { coins = Components.coin(cost - data.Coins) })
@@ -69,7 +69,7 @@ local function infoFor(perk: Catalog.Perk, state: PerkTree.State, data: Types.Vi
 			end
 		end
 	end
-	return { Perk = perk, State = state, Cost = cost, Reason = reason }
+	return { Perk = perk, State = state, Level = level, Cost = cost, Reason = reason }
 end
 
 local function branchInfo(branch: string, data: Types.View): ({ [string]: Node.Info }, boolean)
@@ -88,10 +88,10 @@ local function branchInfo(branch: string, data: Types.View): ({ [string]: Node.I
 	return infos, ready
 end
 
--- The first node worth looking at: one that can be bought, else one that is next.
+-- The first perk worth looking at: one that can be bought, else one that is next.
 local function firstSelection(infos: { [string]: Node.Info }): string?
 	local available: string?
-	for _, perk in Catalog.PerkNodes do
+	for _, perk in Catalog.Perks do
 		local info = infos[perk.Key]
 		if info and info.State == "available" then
 			if not info.Reason then
@@ -103,7 +103,7 @@ local function firstSelection(infos: { [string]: Node.Info }): string?
 	if available then
 		return available
 	end
-	for _, perk in Catalog.PerkNodes do
+	for _, perk in Catalog.Perks do
 		if infos[perk.Key] then
 			return perk.Key
 		end
@@ -180,7 +180,7 @@ local function drawTabs(parent: Frame, data: Types.View, current: string, height
 end
 
 local function lockedMessage(view: Frame, branch: string): ()
-	local needed = PerkTree.unlockedBy(branch)
+	local needed, level = PerkTree.unlockedBy(branch)
 	local icon = Style.frame(view)
 	icon.AnchorPoint = Vector2.new(0.5, 1)
 	icon.Position = UDim2.new(0.5, 0, 0.5, -10)
@@ -188,7 +188,7 @@ local function lockedMessage(view: Frame, branch: string): ()
 	Icons.draw(icon, "lock", Style.Amber, Style.Ink)
 	local note = Components.text(
 		view,
-		if needed then Format(Texts.perkBranchLocked, { name = needed.Name }) else Texts.perkHiddenName,
+		if needed then Format(Texts.perkBranchLocked, { name = needed.Name, level = level }) else Texts.perkHiddenName,
 		20,
 		Style.Text,
 		true
@@ -235,13 +235,12 @@ function Perks.render(data: Types.View, _wide: boolean): ()
 	view.ClipsDescendants = true
 	Style.outline(view, Style.Edge, 3)
 
+	-- Counted in levels, so that every purchase moves the number.
 	local owned = 0
 	local total = 0
-	for _, perk in Catalog.PerkNodes do
-		total += 1
-		if (data.Perks[perk.Base :: string] or 0) >= (perk.Step :: number) then
-			owned += 1
-		end
+	for _, perk in Catalog.Perks do
+		total += #perk.Costs
+		owned += math.min(data.Perks[perk.Key] or 0, #perk.Costs)
 	end
 	local summary =
 		Components.text(view, Format(Texts.perkTotal, { owned = owned, total = total }), 14, Style.Muted, true)
@@ -320,10 +319,18 @@ function Perks.render(data: Types.View, _wide: boolean): ()
 
 	local color = Look.BranchColors[branch] or Style.Cyan
 	for key in cells do
-		local parent = infos[key].Perk.Parent
+		local perk = infos[key].Perk
+		local parent = perk.Parent
 		if parent and cells[parent] then
-			local lit = infos[key].State == "owned"
-			Node.link(chart, pointOf(parent), pointOf(key), if lit then color else Style.Edge)
+			local tone = if infos[key].State ~= "hidden" then color else Style.Edge
+			local to = pointOf(key)
+			Node.link(chart, pointOf(parent), to, tone)
+			local required = perk.Required or 1
+			if required > 1 then
+				-- Midway between the parent column and the child node.
+				local at = Vector2.new(to.X - COLUMN / 2, to.Y)
+				Node.badge(chart, at, Format(Texts.perkRequired, { level = required }), tone)
+			end
 		end
 	end
 
@@ -351,7 +358,7 @@ function Perks.render(data: Types.View, _wide: boolean): ()
 	table.insert(connections, surface.InputBegan:Connect(beginDrag))
 	table.insert(connections, view.InputBegan:Connect(beginDrag))
 
-	for _, perk in Catalog.PerkNodes do
+	for _, perk in Catalog.Perks do
 		local info = infos[perk.Key]
 		if not info or not cells[perk.Key] then
 			continue

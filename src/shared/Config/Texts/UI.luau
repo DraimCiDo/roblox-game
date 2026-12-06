@@ -116,15 +116,17 @@ return {
 	-- Perks
 	perkMissingCoins = "Не хватает {coins} монет",
 	perkKeepCoins = "Оставьте {coins} монет на заказ",
-	perkLearned = "изучена",
-	perkNotLearned = "не изучена",
-	perkStep = "Ступень {step} из {steps} · {state}",
+	perkLevel = "Уровень {level} из {steps}",
+	perkNow = "Сейчас: {text}",
+	perkNext = "Дальше: {text}",
 	perkBuy = "Изучить · {cost}",
+	perkUpgrade = "Улучшить · {cost}",
 	perkBought = "Изучено",
 	perkHiddenName = "???",
-	perkHiddenHint = "Сначала изучите «{name}»",
-	perkBranchLocked = "Ветка закрыта.\nОткроется после «{name}».",
-	perkAlso = "Требуется «{name}»",
+	perkHiddenHint = "Откроется на «{name}» ур. {level}",
+	perkBranchLocked = "Ветка закрыта.\nОткроется на «{name}» ур. {level}.",
+	perkAlso = "Требуется «{name}» ур. {level}",
+	perkRequired = "ур. {level}",
 	perkTotal = "Изучено {owned} из {total}",
 
 	-- Settings

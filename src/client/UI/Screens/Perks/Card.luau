@@ -1,5 +1,5 @@
 --!strict
--- Description of the selected node with the buy button.
+-- Description of the selected perk with its current and next level and the buy button.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -14,18 +14,18 @@ local Card = {}
 
 local BUY_HEIGHT = 54
 
--- What the step needs from other branches, written out instead of drawn as a line.
+-- What the perk needs from other branches, written out instead of drawn as a line.
 local function requirements(perk: Catalog.Perk): string?
 	local lines = {}
 	local parent = if perk.Parent then Catalog.perk(perk.Parent) else nil
 	if parent and parent.Branch ~= perk.Branch then
-		table.insert(lines, Format(Texts.perkAlso, { name = parent.Name }))
+		table.insert(lines, Format(Texts.perkAlso, { name = parent.Name, level = perk.Required or 1 }))
 	end
 	if perk.Needs then
 		for _, need in perk.Needs do
 			local other = Catalog.perk(need.Key)
 			if other then
-				table.insert(lines, Format(Texts.perkAlso, { name = other.Name }))
+				table.insert(lines, Format(Texts.perkAlso, { name = other.Name, level = need.Level }))
 			end
 		end
 	end
@@ -77,30 +77,39 @@ function Card.render(panel: Frame, info: Node.Info, branchName: string): ()
 	if hidden then
 		local parent = if perk.Parent then Catalog.perk(perk.Parent) else nil
 		if parent then
-			paragraph(body, Format(Texts.perkHiddenHint, { name = parent.Name }), 16, Style.Muted, 3)
+			local hint = Format(Texts.perkHiddenHint, { name = parent.Name, level = perk.Required or 1 })
+			paragraph(body, hint, 16, Style.Muted, 3)
 		end
 	else
-		local step, steps = perk.Step :: number, perk.Steps :: number
+		local level, steps = info.Level, #perk.Costs
 		if steps > 1 then
-			local state = if info.State == "owned" then Texts.perkLearned else Texts.perkNotLearned
-			paragraph(body, Format(Texts.perkStep, { step = step, steps = steps, state = state }), 14, Style.Muted, 3)
+			paragraph(body, Format(Texts.perkLevel, { level = level, steps = steps }), 14, Style.Muted, 3)
 		end
-		paragraph(body, perk.Describe(1), 18, Style.Text, 4)
+		if steps == 1 then
+			-- One-level perks swap their text once bought.
+			paragraph(body, perk.Describe(level), 18, Style.Text, 4)
+		elseif level == 0 or level >= steps then
+			paragraph(body, perk.Describe(math.max(level, 1)), 18, Style.Text, 4)
+		else
+			paragraph(body, Format(Texts.perkNow, { text = perk.Describe(level) }), 16, Style.Muted, 4)
+			paragraph(body, Format(Texts.perkNext, { text = perk.Describe(level + 1) }), 18, Style.Text, 5)
+		end
 		local extra = requirements(perk)
 		if extra then
-			paragraph(body, extra, 14, Style.Muted, 5)
+			paragraph(body, extra, 14, Style.Muted, 6)
 		end
 		if info.Reason then
-			paragraph(body, info.Reason, 15, Style.Amber, 6)
+			paragraph(body, info.Reason, 15, Style.Amber, 7)
 		end
 	end
 
 	local caption = if info.State == "owned"
 		then Texts.perkBought
 		elseif hidden or not info.Cost then Texts.perkHiddenName
-		else Format(Texts.perkBuy, { cost = Components.coin(info.Cost) })
+		else Format(if info.Level > 0 then Texts.perkUpgrade else Texts.perkBuy, { cost = Components.coin(info.Cost) })
 	local buy = Style.button(panel, caption, function()
-		Components.send("perk", perk.Key)
+		-- The server buys tree steps: "perk#level".
+		Components.send("perk", `{perk.Key}#{info.Level + 1}`)
 	end, info.State == "available" and info.Reason == nil, "primary")
 	buy.Name = "BuyPerk"
 	buy.AnchorPoint = Vector2.new(0.5, 1)

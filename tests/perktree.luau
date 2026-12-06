@@ -22,32 +22,36 @@ local function count(map): number
 	return total
 end
 
--- A new player: open branches show their first step and one "?" after it.
+-- A new player: open branches show their roots and a "?" for each direct child.
 local trade = PerkTree.states("trade", {})
-expect(trade["sale#1"] == "available", "first sale step is available")
-expect(trade["sale#2"] == "hidden", "the step after it is hidden")
-expect(trade["sale#3"] == nil, "further steps are not shown")
-expect(count(trade) == 2, "nothing else in trade")
+expect(trade["sale"] == "available", "sale is available")
+expect(trade["junk"] == "hidden", "a child of an open perk is a ?")
+expect(trade["quickSell"] == "hidden", "every direct child is a ?")
+expect(trade["jackpot"] == nil, "grandchildren are not shown")
 
 for _, branch in { "mastery", "collections", "lockpick" } do
 	expect(count(PerkTree.states(branch, {})) == 0, `{branch} starts locked`)
-	expect(PerkTree.unlockedBy(branch) ~= nil, `{branch} names what opens it`)
+	local perk, level = PerkTree.unlockedBy(branch)
+	expect(perk ~= nil and level >= 1, `{branch} names what opens it`)
 end
 
--- Buying moves the frontier and opens side chains.
+-- Buying levels opens children at their required level; a maxed perk is owned.
 local later = PerkTree.states("trade", { sale = 2 })
-expect(later["sale#2"] == "owned", "bought steps stay")
-expect(later["sale#3"] == "available", "next step")
-expect(later["junk#1"] == "available", "side chain opens at its parent step")
-expect(later["haggle#1"] == nil, "a chain needing sale 4 is not shown yet")
+expect(later["sale"] == "available", "a perk with levels left stays available")
+expect(later["junk"] == "available", "junk opens at sale 2")
+expect(later["haggle"] == "hidden", "haggle needs sale 4")
+expect(later["bulk"] == nil, "a child of a hidden perk is not shown")
+local done = PerkTree.states("storage", { storage = 7, quickCollect = 1 })
+expect(done["storage"] == "owned" and done["quickCollect"] == "owned", "every level bought is owned")
+expect(done["recycler"] == "available", "child of an owned perk")
 
 -- Another branch opens a locked one; a root still waiting is a "?".
 local mastery = PerkTree.states("mastery", { sale = 2 })
-expect(mastery["boxMaster#1"] == "available", "sale 2 opens mastery")
-expect(mastery["crateLuck#1"] == "hidden", "root waiting for another branch")
+expect(mastery["boxMaster"] == "available", "sale 2 opens mastery")
+expect(mastery["crateLuck"] == "hidden", "root waiting for another branch")
 
--- Layout: no two visible nodes share a cell, children stand right of their parent, and a
--- completed tree shows every node exactly once.
+-- Layout: no two visible perks share a cell, children stand right of their parent, and a
+-- completed tree shows every perk exactly once.
 local maxed = {}
 for _, perk in Catalog.Perks do
 	maxed[perk.Key] = #perk.Costs
@@ -75,6 +79,6 @@ for _, levels in { {}, { sale = 4, odds = 3 }, maxed } do
 		end
 	end
 end
-expect(shown == #Catalog.PerkNodes, "a completed tree shows all nodes")
+expect(shown == #Catalog.Perks, "a completed tree shows every perk")
 
 print(`perktree OK: {checks} checks`)
