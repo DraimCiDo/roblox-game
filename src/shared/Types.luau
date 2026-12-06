@@ -35,6 +35,9 @@ export type PlayerData = {
 	Effects: { [string]: boolean },
 	-- Mopping job: spots cleaned over all time and bought mop upgrade levels.
 	Mop: MopProgress,
+	-- Game passes owned by the player (offer keys of Config/Monetization) and the latest handled purchase ids.
+	Passes: { [string]: boolean },
+	Receipts: { string },
 }
 
 -- HourStart (os.time) and HourEarned describe the current hourly earning window of the job.
@@ -66,6 +69,7 @@ export type View = {
 	Effect: string,
 	Effects: { [string]: boolean },
 	Mop: MopProgress,
+	Passes: { [string]: boolean },
 }
 
 return {}

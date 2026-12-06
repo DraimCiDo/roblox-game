@@ -97,6 +97,10 @@ local function migrate(saved: any): Types.PlayerData
 	if saved.Version < 3 then
 		saved.Version = 3
 	end
+	-- v4 adds Passes and Receipts (Robux purchases); reconcile below fills them in.
+	if saved.Version < 4 then
+		saved.Version = 4
+	end
 	return TableUtil.reconcile(saved, Config.DefaultData) :: Types.PlayerData
 end
 
