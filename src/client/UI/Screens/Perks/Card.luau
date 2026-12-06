@@ -106,7 +106,10 @@ function Card.render(panel: Frame, info: Node.Info, branchName: string): ()
 	local caption = if info.State == "owned"
 		then Texts.perkBought
 		elseif hidden or not info.Cost then Texts.perkHiddenName
-		else Format(if info.Level > 0 then Texts.perkUpgrade else Texts.perkBuy, { cost = Components.coin(info.Cost) })
+		else Format(
+			if info.Level > 0 then Texts.perkUpgrade else Texts.perkBuy,
+			{ cost = Components.coin(info.Cost) }
+		)
 	local buy = Style.button(panel, caption, function()
 		-- The server buys tree steps: "perk#level".
 		Components.send("perk", `{perk.Key}#{info.Level + 1}`)
