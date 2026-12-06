@@ -15,7 +15,7 @@ local Style = require(script.Parent.Style)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.UI)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 
-export type Callbacks = { Perks: () -> (), Reward: () -> (), Settings: () -> () }
+export type Callbacks = { Perks: () -> (), Reward: () -> (), Shop: () -> (), Settings: () -> () }
 
 local MAX_TOASTS = 3
 local TOAST_SECONDS = 3.4
@@ -196,8 +196,10 @@ function Hud.build(gui: GuiBase2d, callbacks: Callbacks, overlay: ScreenGui): ()
 	rewardButton = iconButton(menu, "gift", Texts.rewardButton, "G", Theme.Colors.Orange, callbacks.Reward)
 	rewardButton.LayoutOrder = 2
 	rewardBadge = dot(rewardButton, Style.Warning)
+	local shop = iconButton(menu, "tag", Texts.shopButton, "B", Theme.Colors.Green, callbacks.Shop)
+	shop.LayoutOrder = 3
 	local settings = iconButton(menu, "gear", Texts.settingsButton, "O", Theme.Colors.Blue, callbacks.Settings)
-	settings.LayoutOrder = 3
+	settings.LayoutOrder = 4
 
 	cursorHint = label(gui, Texts.cursorHint, 13, Style.Muted)
 	cursorHint.Name = "CursorHint"
