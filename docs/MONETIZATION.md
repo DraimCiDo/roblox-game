@@ -8,7 +8,7 @@ Robux offers live in `src/shared/Config/Monetization.luau`. Nothing is for sale 
 | --- | --- | --- | --- |
 | VIP (`vip`) | game pass | +15% added to the sale price bonus of every item (`VipSaleBonus`) | 399 R$ |
 | Extra order slot (`orderSlot`) | game pass | +1 active order slot (`OrderSlots`) | 249 R$ |
-| Auto-collect (`autoCollect`) | game pass | Quick collect works without the perk and from anywhere on the plot | 199 R$ |
+| Auto-collect (`autoCollect`) | game pass | Quick collect works without the perk and from anywhere in the world (the proximity check is skipped) | 199 R$ |
 | Coin packs (`coinsSmall`, `coinsMedium`, `coinsLarge`) | developer product | Coins worth 5, 25 or 100 current order prices, counted when the purchase is processed | 49 / 199 / 699 R$ |
 | Drop effects (`effectConfetti`, `effectFrost`, `effectGold`) | developer product | Unlocks and selects the effect. The same effects can still be bought with coins | 99 / 129 / 149 R$ |
 

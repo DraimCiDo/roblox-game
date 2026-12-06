@@ -79,7 +79,7 @@ function Loot.act(
 		(action == "quickSell" or action == "quickCollect")
 		and ((data.Perks[action] or 0) > 0 or (action == "quickCollect" and data.Passes.autoCollect == true))
 	then
-		-- The "Auto-collect" pass works from anywhere on the plot.
+		-- The "Auto-collect" pass skips the proximity check: it works from anywhere.
 		local anywhere = action == "quickCollect" and data.Passes.autoCollect == true
 		if not anywhere and not World.Near(player, plot.Button, Rules.Range.Station) then
 			State.tell(player, Texts.goToLootPanel)
