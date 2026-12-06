@@ -33,7 +33,11 @@ export type PlayerData = {
 	-- Выбранный эффект выпадения и купленные эффекты.
 	Effect: string,
 	Effects: { [string]: boolean },
+	-- Mopping job: spots cleaned over all time and bought mop upgrade levels.
+	Mop: MopProgress,
 }
+
+export type MopProgress = { Spots: number, Upgrades: { [string]: number } }
 
 export type View = {
 	Coins: number,
@@ -60,6 +64,7 @@ export type View = {
 	DailyClaim: number,
 	Effect: string,
 	Effects: { [string]: boolean },
+	Mop: MopProgress,
 }
 
 return {}

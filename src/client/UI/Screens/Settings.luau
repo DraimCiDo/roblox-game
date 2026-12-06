@@ -15,6 +15,18 @@ local Settings = {}
 local STEP = 0.05
 local connections: { RBXScriptConnection } = {}
 local dragging = false
+-- The window scroll is frozen while a slider is dragged, otherwise a swipe on a phone also scrolls the window.
+local frozen: ScrollingFrame?
+
+local function freeze(scroller: ScrollingFrame?): ()
+	if frozen then
+		frozen.ScrollingEnabled = true
+	end
+	frozen = scroller
+	if scroller then
+		scroller.ScrollingEnabled = false
+	end
+end
 
 local function disconnect(): ()
 	for _, connection in connections do
@@ -22,6 +34,7 @@ local function disconnect(): ()
 	end
 	table.clear(connections)
 	dragging = false
+	freeze(nil)
 end
 
 function Settings.reset(): ()
@@ -112,6 +125,8 @@ local function slider(
 			if pointer(input) then
 				active = true
 				dragging = true
+				local scroller = card:FindFirstAncestorOfClass("ScrollingFrame")
+				freeze(if scroller and scroller:IsA("ScrollingFrame") then scroller else nil)
 				setFrom(input)
 			end
 		end)
@@ -132,6 +147,7 @@ local function slider(
 			if active and pointer(input) then
 				active = false
 				dragging = false
+				freeze(nil)
 				onCommit(value)
 			end
 		end)

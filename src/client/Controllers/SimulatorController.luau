@@ -19,6 +19,7 @@ local Daily = require(script.Parent.Parent.UI.Screens.Daily)
 local Dial = require(script.Parent.Parent.UI.Screens.Dial)
 local Inventory = require(script.Parent.Parent.UI.Screens.Inventory)
 local Loot = require(script.Parent.Parent.UI.Screens.Loot)
+local MopScreen = require(script.Parent.Parent.UI.Screens.Mop)
 local Perks = require(script.Parent.Parent.UI.Screens.Perks)
 local Showcase = require(script.Parent.Parent.UI.Screens.Showcase)
 local Settings = require(script.Parent.Parent.UI.Screens.Settings)
@@ -75,6 +76,7 @@ local function fingerprint(data: Types.View): string
 		tostring(data.RemainingLoot),
 		tostring(data.DailyClaim),
 		tostring(data.DailyReadyAt),
+		tostring(data.Mop.Spots),
 	}
 	for _, item in data.Inventory do
 		table.insert(parts, `{item.Id}:{item.Quality}`)
@@ -86,6 +88,9 @@ local function fingerprint(data: Types.View): string
 	end
 	for _, key in sortedKeys(data.Perks) do
 		table.insert(parts, `{key}#{data.Perks[key]}`)
+	end
+	for _, key in sortedKeys(data.Mop.Upgrades) do
+		table.insert(parts, `mop.{key}#{data.Mop.Upgrades[key]}`)
 	end
 	return table.concat(parts, "|")
 end
@@ -193,6 +198,8 @@ local function refresh(preserveScroll: boolean?): ()
 		Daily.render()
 	elseif key == "settings" then
 		Settings.render(data)
+	elseif key == "mop" then
+		MopScreen.render(data)
 	elseif key == "dial" then
 		local current = round
 		if current then

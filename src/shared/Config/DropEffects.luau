@@ -1,5 +1,6 @@
 --!strict
--- Particle effects played when loot flies out. Price: bought with coins; Opened: reward for opened containers.
+-- Particle effects played when loot flies out. Price: bought with coins; Opened: reward for opened containers;
+-- Spots: granted by the mopping job milestone (MopJob.Milestones) and never available otherwise.
 -- Style picks the animation in server/Visuals/DropEffects.luau. Key is stored in player saves.
 export type DropEffect = {
 	Key: string,
@@ -14,6 +15,7 @@ export type DropEffect = {
 	Gravity: number,
 	Price: number?,
 	Opened: number?,
+	Spots: number?,
 }
 
 local DropEffects = {}
@@ -94,6 +96,18 @@ DropEffects.List = {
 		Speed = 22,
 		Gravity = -44,
 		Price = 250000,
+	},
+	{
+		Key = "clean",
+		Style = "sparks",
+		Name = "Чистюля",
+		Details = "Мыльные брызги. Награда за 1 000 вымытых пятен.",
+		Primary = rgb(150, 225, 255),
+		Secondary = rgb(235, 250, 255),
+		Count = 40,
+		Speed = 15,
+		Gravity = -20,
+		Spots = 1000,
 	},
 } :: { DropEffect }
 

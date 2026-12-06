@@ -51,6 +51,7 @@ function View.get(player: Player): Types.View?
 		DailyClaim = data.DailyClaim,
 		Effect = data.Effect,
 		Effects = data.Effects,
+		Mop = data.Mop,
 	}
 end
 -- Папка leaderstats показывается в списке игроков Roblox: баланс и число открытых контейнеров.
