@@ -30,6 +30,7 @@ local TAB_WIDTH = 150
 local MOBILE_DOCK = 200
 local SIDE_PANEL = 300
 local MIN_SIDE_PANEL = 200
+local NARROW_TAB_WIDTH = 100
 local MIN_ZOOM = 0.45
 local MAX_ZOOM = 1.4
 
@@ -55,6 +56,15 @@ function Perks.reset(): ()
 	-- Smaller on a short window (phone), so that more of the branch is visible.
 	zoom = if Components.compact() then 0.6 elseif Components.panelHeight() > 800 then 1.25 else 1
 	disconnect()
+end
+
+-- A narrow window gives the tree more room than the card.
+local function sidePanelWidth(): number
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return SIDE_PANEL
+	end
+	return math.clamp(math.floor(camera.ViewportSize.X * 0.32), MIN_SIDE_PANEL, SIDE_PANEL)
 end
 
 local function infoFor(perk: Catalog.Perk, state: PerkTree.State, data: Types.View): Node.Info
@@ -136,6 +146,8 @@ local function drawTabs(parent: Frame, data: Types.View, current: string, height
 	pad.Parent = strip
 
 	local active: TextButton? = nil
+	-- Smaller tabs on a narrow window, so that more of them fit without scrolling.
+	local narrow = sidePanelWidth() < SIDE_PANEL
 	for index, branch in Catalog.Branches do
 		local infos, ready = branchInfo(branch.Key, data)
 		local locked = next(infos) == nil
@@ -148,8 +160,8 @@ local function drawTabs(parent: Frame, data: Types.View, current: string, height
 		end, true, "neutral")
 		tab.Name = `Branch:{branch.Key}`
 		tab.LayoutOrder = index
-		tab.Size = UDim2.fromOffset(TAB_WIDTH, height - 6)
-		tab.TextSize = 16
+		tab.Size = UDim2.fromOffset(if narrow then NARROW_TAB_WIDTH else TAB_WIDTH, height - 6)
+		tab.TextSize = if narrow then 14 else 16
 		local color = Look.BranchColors[branch.Key] or Style.Cyan
 		tab.BackgroundColor3 = if locked then Style.Track else color
 		tab.TextColor3 = if locked then Style.Muted else Style.Text
@@ -263,13 +275,7 @@ function Perks.render(data: Types.View, _wide: boolean): ()
 		return
 	end
 
-	-- A narrow window gives the tree more room than the card.
-	local camera = Workspace.CurrentCamera
-	local sideWidth = SIDE_PANEL
-	if camera then
-		sideWidth = math.clamp(math.floor(camera.ViewportSize.X * 0.32), MIN_SIDE_PANEL, SIDE_PANEL)
-	end
-	local dock = Components.dock(MOBILE_DOCK, true, sideWidth)
+	local dock = Components.dock(MOBILE_DOCK, true, sidePanelWidth())
 
 	local host = Instance.new("ScrollingFrame")
 	host.Name = "Tree"
