@@ -127,7 +127,7 @@ return {
 	perkBranchLocked = "Ветка закрыта.\nОткроется на «{name}» ур. {level}.",
 	perkAlso = "Требуется «{name}» ур. {level}",
 	perkRequired = "ур. {level}",
-	perkTotal = "Изучено {owned} из {total}",
+	perkTotal = "Полностью изучено {owned} из {total}",
 
 	-- Settings
 	volumeOff = "Выкл.",

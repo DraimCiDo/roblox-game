@@ -4,6 +4,7 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local PerkTree = require(ReplicatedStorage.Shared.PerkTree)
@@ -28,6 +29,7 @@ local TAB_HEIGHT = 52
 local TAB_WIDTH = 150
 local MOBILE_DOCK = 200
 local SIDE_PANEL = 300
+local MIN_SIDE_PANEL = 200
 local MIN_ZOOM = 0.45
 local MAX_ZOOM = 1.4
 
@@ -235,12 +237,14 @@ function Perks.render(data: Types.View, _wide: boolean): ()
 	view.ClipsDescendants = true
 	Style.outline(view, Style.Edge, 3)
 
-	-- Counted in levels, so that every purchase moves the number.
+	-- Perks with every level bought, out of all perks.
 	local owned = 0
 	local total = 0
 	for _, perk in Catalog.Perks do
-		total += #perk.Costs
-		owned += math.min(data.Perks[perk.Key] or 0, #perk.Costs)
+		total += 1
+		if (data.Perks[perk.Key] or 0) >= #perk.Costs then
+			owned += 1
+		end
 	end
 	local summary =
 		Components.text(view, Format(Texts.perkTotal, { owned = owned, total = total }), 14, Style.Muted, true)
@@ -259,7 +263,13 @@ function Perks.render(data: Types.View, _wide: boolean): ()
 		return
 	end
 
-	local dock = Components.dock(MOBILE_DOCK, true, SIDE_PANEL)
+	-- A narrow window gives the tree more room than the card.
+	local camera = Workspace.CurrentCamera
+	local sideWidth = SIDE_PANEL
+	if camera then
+		sideWidth = math.clamp(math.floor(camera.ViewportSize.X * 0.32), MIN_SIDE_PANEL, SIDE_PANEL)
+	end
+	local dock = Components.dock(MOBILE_DOCK, true, sideWidth)
 
 	local host = Instance.new("ScrollingFrame")
 	host.Name = "Tree"
