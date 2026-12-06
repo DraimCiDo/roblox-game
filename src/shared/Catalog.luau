@@ -266,6 +266,9 @@ function Catalog.effectAvailable(effect: DropEffect, opened: number, owned: { [s
 	if owned[effect.Key] then
 		return true
 	end
+	if effect.Spots then
+		return false
+	end
 	if effect.Opened then
 		return opened >= effect.Opened
 	end

@@ -58,6 +58,10 @@ local function migrate(saved: any): Types.PlayerData
 		end
 		saved.Version = 2
 	end
+	-- v3 adds Mop (mopping job progress); reconcile below fills it in.
+	if saved.Version < 3 then
+		saved.Version = 3
+	end
 	return TableUtil.reconcile(saved, Config.DefaultData) :: Types.PlayerData
 end
 

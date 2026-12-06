@@ -2,7 +2,7 @@
 local Types = require(script.Parent.Parent.Types)
 
 local DEFAULT_DATA: Types.PlayerData = {
-	Version = 2,
+	Version = 3,
 	Coins = 2500,
 	Earned = 0,
 	Opened = 0,
@@ -18,20 +18,15 @@ local DEFAULT_DATA: Types.PlayerData = {
 	DailyClaim = -1,
 	Effect = "standard",
 	Effects = {},
+	Mop = { Spots = 0, Upgrades = {} },
 }
 
 return table.freeze({
 	DataStoreName = "PlayerData_v1",
-	DataSchemaVersion = 2,
+	DataSchemaVersion = 3,
 	DefaultData = table.freeze(DEFAULT_DATA),
 	AutosaveInterval = 45,
 	MaxPlayers = 6,
 	OrderPrice = 2500,
 	DailySeconds = 900,
-	-- Mopping job: the reward starts at MopReward, grows by MopRewardBonus every MopStreakStep spots
-	-- of one shift (taking the mop until putting it back) and stops at MopRewardMax.
-	MopReward = 10,
-	MopStreakStep = 5,
-	MopRewardBonus = 5,
-	MopRewardMax = 50,
 })
