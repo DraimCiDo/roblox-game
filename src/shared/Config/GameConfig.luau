@@ -29,7 +29,7 @@ return table.freeze({
 	DataSchemaVersion = 4,
 	DefaultData = table.freeze(DEFAULT_DATA),
 	AutosaveInterval = 45,
-	SessionLockSeconds = 180,
+	SessionLockSeconds = 90,
 	LoadWaitSeconds = 30,
 	SaveRetryAttempts = 6,
 	FailedSaveRetryInterval = 10,
