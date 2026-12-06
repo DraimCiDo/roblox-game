@@ -29,7 +29,7 @@ Monetization.Offers = {
 	{
 		Key = "vip",
 		Kind = "pass",
-		Id = 0,
+		Id = 3740805015,
 		Robux = 399,
 		Name = "VIP",
 		Details = "+15% к цене продажи всех находок.",
@@ -37,7 +37,7 @@ Monetization.Offers = {
 	{
 		Key = "orderSlot",
 		Kind = "pass",
-		Id = 0,
+		Id = 3740805079,
 		Robux = 249,
 		Name = "Доп. слот заказа",
 		Details = "Ещё один активный заказ одновременно.",
@@ -45,7 +45,7 @@ Monetization.Offers = {
 	{
 		Key = "autoCollect",
 		Kind = "pass",
-		Id = 0,
+		Id = 3740805125,
 		Robux = 199,
 		Name = "Авто-сбор",
 		Details = "Быстрый сбор добычи доступен сразу и из любой точки мира.",
@@ -53,7 +53,7 @@ Monetization.Offers = {
 	{
 		Key = "coinsSmall",
 		Kind = "coins",
-		Id = 0,
+		Id = 3740804620,
 		Robux = 49,
 		Name = "Пакет монет: малый",
 		Details = "Монеты на 5 заказов по текущей цене.",
@@ -62,7 +62,7 @@ Monetization.Offers = {
 	{
 		Key = "coinsMedium",
 		Kind = "coins",
-		Id = 0,
+		Id = 3740804716,
 		Robux = 199,
 		Name = "Пакет монет: средний",
 		Details = "Монеты на 25 заказов по текущей цене.",
@@ -71,7 +71,7 @@ Monetization.Offers = {
 	{
 		Key = "coinsLarge",
 		Kind = "coins",
-		Id = 0,
+		Id = 3740804780,
 		Robux = 699,
 		Name = "Пакет монет: большой",
 		Details = "Монеты на 100 заказов по текущей цене.",
@@ -80,7 +80,7 @@ Monetization.Offers = {
 	{
 		Key = "effectConfetti",
 		Kind = "effect",
-		Id = 0,
+		Id = 3740804823,
 		Robux = 99,
 		Name = "Эффект: Конфетти",
 		Details = "Открывает эффект выпадения «Конфетти».",
@@ -89,7 +89,7 @@ Monetization.Offers = {
 	{
 		Key = "effectFrost",
 		Kind = "effect",
-		Id = 0,
+		Id = 3740804888,
 		Robux = 129,
 		Name = "Эффект: Ледяная пыль",
 		Details = "Открывает эффект выпадения «Ледяная пыль».",
@@ -98,7 +98,7 @@ Monetization.Offers = {
 	{
 		Key = "effectGold",
 		Kind = "effect",
-		Id = 0,
+		Id = 3740804951,
 		Robux = 149,
 		Name = "Эффект: Золотой дождь",
 		Details = "Открывает эффект выпадения «Золотой дождь».",

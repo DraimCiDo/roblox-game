@@ -14,11 +14,9 @@ Robux offers live in `src/shared/Config/Monetization.luau`. Nothing is for sale 
 
 Containers are never sold for Robux, and purchased coins do not count towards the lifetime ranking.
 
-## What the owner creates in Creator Hub
+## Creator Hub setup
 
-1. Three game passes (Monetization → Passes) and six developer products (Monetization → Developer Products).
-2. Copy each id into the `Id` field of the offer with the same key.
-3. Run `lune run tests/monetization.luau` (ids must be unique) and publish.
+All nine offers exist in Creator Hub and their ids are in the config. The real Robux price and the icon are set in Creator Hub; keep the `Robux` field in the config equal to them, because the shop shows the config value. To add an offer: create the pass or developer product, add an entry with its id, and run `lune run tests/monetization.luau` (ids must be unique).
 
 ## How purchases are processed (server only)
 
