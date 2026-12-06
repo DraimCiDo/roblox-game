@@ -49,7 +49,6 @@ type Worker = {
 }
 
 local TICK = 0.1
-local HOUR = 3600
 local P = Rules.Mop
 local DIRTY = Color3.fromRGB(122, 96, 62)
 local MARKERS: { [string]: string } = {
@@ -60,8 +59,6 @@ local MARKERS: { [string]: string } = {
 }
 
 local workers: { [Player]: Worker } = {}
--- Coins paid by the job within the last hour; kept over shifts so re-taking the mop does not reset the cap.
-local earnings: { [Player]: { { At: number, Amount: number } } } = {}
 local station: Part
 local bucket: BasePart?
 local folder: Folder
@@ -79,28 +76,13 @@ local function now(): number
 	return Workspace:GetServerTimeNow()
 end
 
-local function earnedThisHour(player: Player): number
-	local list = earnings[player]
-	if not list then
-		return 0
-	end
-	local since = now() - HOUR
-	while list[1] and list[1].At < since do
-		table.remove(list, 1)
-	end
-	local sum = 0
-	for _, entry in list do
-		sum += entry.Amount
-	end
-	return sum
-end
-
 local function dirty(worker: Worker): boolean
 	return worker.Used >= worker.Stats.DirtyEvery
 end
 
-local function nextReward(player: Player, worker: Worker, data: Types.PlayerData): number
-	return MopLogic.reward(worker.Count + 1, worker.Kind.Reward, Economy.orderPrice(data), earnedThisHour(player))
+-- Coins for the n-th spot of a shift, taking the saved hourly window into account.
+local function rewardFor(data: Types.PlayerData, count: number, kindReward: number): number
+	return MopLogic.reward(count, kindReward, Economy.orderPrice(data), MopLogic.hourEarned(data.Mop, os.time()))
 end
 
 -- nil hides the progress bar of the client.
@@ -118,7 +100,7 @@ local function publishState(player: Player): ()
 	end
 	interface:FireClient(player, "mopState", {
 		Count = worker.Count,
-		Reward = nextReward(player, worker, data),
+		Reward = rewardFor(data, worker.Count + 1, worker.Kind.Reward),
 		NextIn = MopLogic.nextBonusIn(worker.Count),
 		Dirty = dirty(worker),
 		Kind = worker.Kind.Key,
@@ -241,16 +223,14 @@ local function finish(player: Player, worker: Worker): ()
 	worker.Used += 1
 	local reward = 0
 	Data:Update(player, function(data: Types.PlayerData)
-		reward = MopLogic.reward(worker.Count, worker.Kind.Reward, Economy.orderPrice(data), earnedThisHour(player))
+		reward = rewardFor(data, worker.Count, worker.Kind.Reward)
 		-- Only the balance: the job does not count towards the ranking (Earned).
 		data.Coins += reward
+		MopLogic.recordEarned(data.Mop, reward, os.time())
 		local before = data.Mop.Spots
 		data.Mop.Spots += 1
 		payMilestones(player, data, before)
 	end)
-	local list = earnings[player] or {}
-	earnings[player] = list
-	table.insert(list, { At = now(), Amount = reward })
 	refresh(player)
 	notify(player, Format(Texts.mopReward, { reward = reward, count = worker.Count }))
 	interface:FireClient(player, "mopFx", "coin", center, reward)
@@ -426,7 +406,7 @@ local function toggle(player: Player): ()
 		Stats = statsFor(data),
 	}
 	workers[player] = worker
-	local first = MopLogic.reward(1, 1, Economy.orderPrice(data), earnedThisHour(player))
+	local first = rewardFor(data, 1, 1)
 	notify(player, Format(Texts.mopStarted, { reward = first }))
 	spawnSpot(player, worker)
 end
@@ -504,7 +484,6 @@ function Mop.Start(center: Vector3, notice: (Player, string) -> (), update: (Pla
 
 	Players.PlayerRemoving:Connect(function(player)
 		stop(player, true)
-		earnings[player] = nil
 	end)
 
 	local elapsed = 0

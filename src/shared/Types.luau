@@ -37,7 +37,8 @@ export type PlayerData = {
 	Mop: MopProgress,
 }
 
-export type MopProgress = { Spots: number, Upgrades: { [string]: number } }
+-- HourStart (os.time) and HourEarned describe the current hourly earning window of the job.
+export type MopProgress = { Spots: number, Upgrades: { [string]: number }, HourStart: number, HourEarned: number }
 
 export type View = {
 	Coins: number,
