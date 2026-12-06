@@ -340,7 +340,7 @@ function Components.row(options: RowOptions): ()
 	end
 	Style.outline(badge, options.Tint, 2)
 
-	local reserved = if options.Caption then -192 else -92
+	local reserved = if options.Caption then -208 else -92
 	local headline = Components.text(entry, options.Name, 18, Style.Text, true)
 	Components.place(headline, 88, 9, UDim.new(1, reserved), 26)
 	headline.TextTruncate = Enum.TextTruncate.AtEnd
