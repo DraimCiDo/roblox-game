@@ -18,6 +18,7 @@ local TITLES: { [string]: string } = {
 	dial = Texts.titleDial,
 	settings = Texts.titleSettings,
 	mop = Texts.titleMop,
+	shop = Texts.titleShop,
 }
 local CAPTIONS: { [string]: string } = {
 	terminal = Texts.captionTerminal,
@@ -29,6 +30,7 @@ local CAPTIONS: { [string]: string } = {
 	dial = Texts.captionDial,
 	settings = Texts.captionSettings,
 	mop = Texts.captionMop,
+	shop = Texts.captionShop,
 }
 local ACCENTS: { [string]: Color3 } = {
 	terminal = Style.Signal,
@@ -40,6 +42,7 @@ local ACCENTS: { [string]: Color3 } = {
 	dial = Style.Cyan,
 	settings = Style.Cyan,
 	mop = Style.Cyan,
+	shop = Style.Amber,
 }
 local ICONS: { [string]: Icons.IconName } = {
 	terminal = "screen",
@@ -51,6 +54,7 @@ local ICONS: { [string]: Icons.IconName } = {
 	dial = "lock",
 	settings = "gear",
 	mop = "target",
+	shop = "tag",
 }
 
 Menus.TITLES = TITLES

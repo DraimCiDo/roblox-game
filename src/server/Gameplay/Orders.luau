@@ -21,7 +21,7 @@ function Orders.buy(player: Player, plot: World.Plot, data: Types.PlayerData): b
 	local updated = false
 	if not World.Near(player, plot.Stations.terminal, Rules.Range.Station) then
 		State.tell(player, Texts.goToTerminal)
-	elseif #data.Orders >= 1 + (data.Perks.orders or 0) then
+	elseif #data.Orders >= Economy.orderSlots(data) then
 		State.tell(player, Texts.allSlotsBusy)
 	elseif data.Coins < Economy.orderPrice(data) then
 		State.warn(player, Texts.notEnoughCoins)

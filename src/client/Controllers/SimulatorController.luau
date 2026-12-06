@@ -23,6 +23,7 @@ local MopScreen = require(script.Parent.Parent.UI.Screens.Mop)
 local Perks = require(script.Parent.Parent.UI.Screens.Perks)
 local Showcase = require(script.Parent.Parent.UI.Screens.Showcase)
 local Settings = require(script.Parent.Parent.UI.Screens.Settings)
+local Shop = require(script.Parent.Parent.UI.Screens.Shop)
 local Terminal = require(script.Parent.Parent.UI.Screens.Terminal)
 local Sfx = require(script.Parent.Parent.Audio.Sfx)
 local Style = require(script.Parent.Parent.UI.Style)
@@ -88,6 +89,12 @@ local function fingerprint(data: Types.View): string
 	end
 	for _, key in sortedKeys(data.Perks) do
 		table.insert(parts, `{key}#{data.Perks[key]}`)
+	end
+	for _, key in sortedKeys(data.Passes) do
+		table.insert(parts, `pass.{key}`)
+	end
+	for _, key in sortedKeys(data.Effects) do
+		table.insert(parts, `effect.{key}`)
 	end
 	for _, key in sortedKeys(data.Mop.Upgrades) do
 		table.insert(parts, `mop.{key}#{data.Mop.Upgrades[key]}`)
@@ -200,6 +207,8 @@ local function refresh(preserveScroll: boolean?): ()
 		Settings.render(data)
 	elseif key == "mop" then
 		MopScreen.render(data)
+	elseif key == "shop" then
+		Shop.render(data)
 	elseif key == "dial" then
 		local current = round
 		if current then
@@ -336,6 +345,9 @@ local function build(): ()
 		end,
 		Reward = function()
 			toggle("daily")
+		end,
+		Shop = function()
+			toggle("shop")
 		end,
 		Settings = function()
 			toggle("settings")
@@ -483,6 +495,8 @@ function SimulatorController:Start(): ()
 			toggle("perks")
 		elseif input.KeyCode == Enum.KeyCode.G then
 			toggle("daily")
+		elseif input.KeyCode == Enum.KeyCode.B then
+			toggle("shop")
 		end
 	end)
 	-- O приходит с gameProcessed = true (её занимает штатное управление камерой), поэтому через InputBegan она

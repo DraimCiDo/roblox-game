@@ -98,6 +98,10 @@ local function migrate(saved: any): Types.PlayerData
 	if saved.Version < 3 then
 		saved.Version = 3
 	end
+	-- v4 adds Passes and Receipts (Robux purchases); reconcile below fills them in.
+	if saved.Version < 4 then
+		saved.Version = 4
+	end
 	return TableUtil.reconcile(saved, Config.DefaultData) :: Types.PlayerData
 end
 
@@ -197,10 +201,11 @@ local function load(player: Player): ()
 		{ Data = data, Store = currentStore, Busy = false, Closing = false, Ranked = 0, SessionId = sessionId }
 end
 
-local function save(player: Player, closing: boolean)
+-- Returns whether this snapshot reached the store (always true without a store, as in Studio).
+local function save(player: Player, closing: boolean): boolean
 	local profile = profiles[player]
 	if not profile or profile.Closing then
-		return
+		return false
 	end
 	if closing then
 		profile.Closing = true
@@ -208,11 +213,12 @@ local function save(player: Player, closing: boolean)
 			task.wait()
 		end
 	elseif profile.Busy then
-		return
+		return false
 	end
 	profile.Busy = true
 	local currentStore = profile.Store
 	local snapshot = TableUtil.deepCopy(profile.Data)
+	local saved = currentStore == nil
 	if currentStore then
 		local attempts = if closing then Config.SaveRetryAttempts else 3
 		local ok, result = retry(
@@ -242,7 +248,10 @@ local function save(player: Player, closing: boolean)
 			if not closing then
 				player:Kick(Texts.sessionEnded)
 			end
-		elseif ordered and snapshot.Earned > profile.Ranked then
+		else
+			saved = true
+		end
+		if saved and ordered and snapshot.Earned > profile.Ranked then
 			local leaderboard = ordered
 			local ranked, err = pcall(function()
 				leaderboard:UpdateAsync(tostring(player.UserId), function(previous)
@@ -262,6 +271,7 @@ local function save(player: Player, closing: boolean)
 	if closing then
 		profiles[player] = nil
 	end
+	return saved
 end
 
 function PlayerDataService:Init(): ()
@@ -376,6 +386,19 @@ function PlayerDataService:Update(player: Player, mutator: (data: Types.PlayerDa
 	if data then
 		mutator(data)
 	end
+end
+
+-- Saves the profile now and reports whether it reached the store. Used before a paid purchase is confirmed.
+function PlayerDataService:Flush(player: Player): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local deadline = os.clock() + 15
+	while profile.Busy and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	return save(player, false)
 end
 
 function PlayerDataService:GetRanking(): { { Key: string, Value: number } }?

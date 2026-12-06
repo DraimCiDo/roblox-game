@@ -15,7 +15,7 @@ local REPORT_AT = { 10, 25, 50, 100, 250, 500, 1000, 2000, 4000, 6000, 8000, 100
 
 Harness.reseed(1)
 
-local data = { Coins = 2500, Earned = 0, Opened = 0, Perks = {}, Collections = {}, Displays = {} }
+local data = { Coins = 2500, Earned = 0, Opened = 0, Perks = {}, Collections = {}, Displays = {}, Passes = {} }
 
 local function totalLevels(): (number, number)
 	local owned, all = 0, 0

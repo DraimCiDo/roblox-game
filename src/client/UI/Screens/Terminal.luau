@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Monetization = require(ReplicatedStorage.Shared.Config.Monetization)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Preview = require(script.Parent.Parent.Parent.Visuals.ContainerPreview)
 local Components = require(script.Parent.Parent.Components)
@@ -12,7 +13,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Terminal = {}
 
 function Terminal.render(data: Types.View): ()
-	local maximum = 1 + (data.Perks.orders or 0)
+	local maximum = 1 + (data.Perks.orders or 0) + Monetization.extraOrderSlots(data.Passes)
 	local available = data.Orders < maximum
 	local canPay = data.Coins >= data.OrderPrice
 	local name, hint, tint = Components.status(data)

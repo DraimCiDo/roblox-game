@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Monetization = require(ReplicatedStorage.Shared.Config.Monetization)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Balance = require(script.Parent.Parent.Config.Balance)
 local Containers = require(script.Parent.Parent.Config.Loot)
@@ -59,6 +60,11 @@ function Economy.dial(order: Types.Order, stage: number, perks: { [string]: numb
 	return target, period, tolerance
 end
 
+-- Active order slots: one, "orders" perk levels and the paid slot.
+function Economy.orderSlots(data: Types.PlayerData): number
+	return 1 + (data.Perks.orders or 0) + Monetization.extraOrderSlots(data.Passes)
+end
+
 function Economy.capacity(data: Types.PlayerData): number
 	return Catalog.Storage.Base + Catalog.Storage.Step * (data.Perks.storage or 0)
 end
@@ -112,6 +118,9 @@ function Economy.price(data: Types.PlayerData, item: Types.Item, extra: number?)
 		else curve.UpperBase + (quality - curve.Middle) * curve.UpperPerPoint
 	local perks = data.Perks
 	local bonus = Economy.collectionBonus(data, item.Kind) + (perks.sale or 0) * E.SaleStep + (extra or 0)
+	if data.Passes.vip then
+		bonus += Monetization.VipSaleBonus
+	end
 	if quality >= Balance.HaggleFrom then
 		bonus += (perks.haggle or 0) * E.HaggleStep
 	elseif quality <= Balance.JunkUpTo then
