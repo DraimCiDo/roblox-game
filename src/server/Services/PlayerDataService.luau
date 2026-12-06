@@ -58,11 +58,17 @@ local function retry(fn: () -> any, attempts: number?, onFail: ((attempt: number
 end
 
 -- Writes a queued snapshot while the old session still owns the lock.
--- Returns "saved", "lost" (another session took over: drop it) or "error" (try again later).
-local function flushFailed(userId: number, entry: FailedSave): string
+-- Returns "saved", "lost" (the lock is gone: drop it, with the reason) or "error" (try again later).
+local function flushFailed(userId: number, entry: FailedSave): (string, string?)
+	local reason: string? = nil
 	local ok, result = pcall(function()
+		reason = nil
 		return entry.Store:UpdateAsync(keyFor(userId), function(previous)
 			if not (previous and previous.Session and previous.Session.Id == entry.SessionId) then
+				reason = if previous == nil
+					then "no record in the store"
+					elseif previous.Session == nil then "lock was already released"
+					else "another session took over the lock"
 				return nil
 			end
 			return { Data = entry.Data, Session = nil }, { userId }
@@ -71,7 +77,10 @@ local function flushFailed(userId: number, entry: FailedSave): string
 	if not ok then
 		return "error"
 	end
-	return if result then "saved" else "lost"
+	if result then
+		return "saved"
+	end
+	return "lost", reason
 end
 
 local function migrate(saved: any): Types.PlayerData
@@ -216,7 +225,7 @@ local function save(player: Player, closing: boolean)
 				warn(`[PlayerDataService] userId={player.UserId} queued for background retry`)
 			end
 		elseif not result then
-			warn(`[PlayerDataService] userId={player.UserId} lost the session lock; the save was skipped`)
+			warn(`[PlayerDataService] userId={player.UserId} LOST: another session owns the lock, the save was skipped`)
 			if not closing then
 				player:Kick(Texts.sessionEnded)
 			end
@@ -292,13 +301,13 @@ function PlayerDataService:Start(): ()
 		while not shuttingDown do
 			task.wait(Config.FailedSaveRetryInterval)
 			for userId, entry in failedSaves do
-				local result = flushFailed(userId, entry)
+				local result, reason = flushFailed(userId, entry)
 				if result == "saved" then
 					failedSaves[userId] = nil
 					warn(`[PlayerDataService] userId={userId} saved after background retry`)
 				elseif result == "lost" then
 					failedSaves[userId] = nil
-					warn(`[PlayerDataService] userId={userId} DROPPED: another session took over the lock`)
+					warn(`[PlayerDataService] userId={userId} LOST: snapshot discarded, {reason}`)
 				end
 			end
 		end
@@ -312,10 +321,27 @@ function PlayerDataService:Start(): ()
 		while (next(profiles) or pendingLoads > 0) and os.clock() < shutdownDeadline do
 			task.wait(0.1)
 		end
+		-- Flush the queue in parallel so one slow request cannot starve the others.
+		local flushing = 0
 		for userId, entry in failedSaves do
-			if flushFailed(userId, entry) ~= "saved" then
-				warn(`[PlayerDataService] userId={userId} DROPPED: server closing, progress not saved`)
-			end
+			flushing += 1
+			task.spawn(function()
+				local result, reason = flushFailed(userId, entry)
+				if result == "saved" then
+					failedSaves[userId] = nil
+				elseif result == "lost" then
+					failedSaves[userId] = nil
+					warn(`[PlayerDataService] userId={userId} LOST: snapshot discarded, {reason}`)
+				end
+				flushing -= 1
+			end)
+		end
+		local flushDeadline = shutdownDeadline + 2
+		while flushing > 0 and os.clock() < flushDeadline do
+			task.wait(0.1)
+		end
+		for userId in failedSaves do
+			warn(`[PlayerDataService] userId={userId} DROPPED: server closing, progress not saved`)
 		end
 	end)
 	while not shuttingDown do
