@@ -40,6 +40,7 @@ local REMOTE_ACTIONS: { [string]: boolean } = {
 	setVolume = true,
 	effect = true,
 	buyEffect = true,
+	mopUpgrade = true,
 }
 
 local SimulatorService = {}
@@ -88,6 +89,8 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 			updated = Settings.setVolume(data, argument, extra)
 		elseif action == "effect" or action == "buyEffect" then
 			updated = Settings.effect(player, data, action, argument)
+		elseif action == "mopUpgrade" then
+			updated = Mop.upgrade(player, data, argument)
 		elseif action == "skipTutorial" then
 			updated = Settings.skipTutorial(player, data)
 		elseif action == "daily" then
