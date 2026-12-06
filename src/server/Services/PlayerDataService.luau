@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 local TableUtil = require(ReplicatedStorage.Shared.Util.TableUtil)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.Notices)
+local SaveRecord = require(script.Parent.Parent.Gameplay.SaveRecord)
 
 type Profile = {
 	Data: Types.PlayerData,
@@ -123,25 +124,27 @@ local function load(player: Player): ()
 				busy = false
 				unreadable = nil
 				return currentStore:UpdateAsync(keyFor(player.UserId), function(previous)
-					if previous ~= nil and type(previous) ~= "table" then
-						unreadable = "the stored record is not a table"
+					local verdict, detail = SaveRecord.inspect(
+						previous,
+						if queued then queued.SessionId else nil,
+						sessionId,
+						os.time(),
+						Config.DataSchemaVersion
+					)
+					if verdict == "unreadable" then
+						unreadable = detail
 						return nil
-					end
-					local lock = if previous then previous.Session else nil
-					-- A snapshot that failed to save earlier on this server is newer than the store.
-					local ownQueued = queued ~= nil and lock ~= nil and lock.Id == queued.SessionId
-					if not ownQueued and lock and lock.Id ~= sessionId and lock.Expires > os.time() then
+					elseif verdict == "busy" then
 						busy = true
 						return nil
 					end
+					-- A snapshot that failed to save earlier on this server is newer than the store.
+					local lock = if previous then previous.Session else nil
+					local ownQueued = queued ~= nil and lock ~= nil and lock.Id == queued.SessionId
 					local raw = if ownQueued and queued
 						then queued.Data
 						elseif type(previous) == "table" then previous.Data or previous
 						else nil
-					if raw and (raw.Version or 1) > Config.DataSchemaVersion then
-						unreadable = `the stored data version {raw.Version} is newer than {Config.DataSchemaVersion}`
-						return nil
-					end
 					return {
 						Data = migrate(raw),
 						Session = { Id = sessionId, Expires = os.time() + Config.SessionLockSeconds },
