@@ -18,7 +18,7 @@ Everything under `src/shared` replicates to the client: no secrets there.
 src/server/
   Services/    loaded by Loader: SimulatorService (composition root), PlayerDataService
   Gameplay/    one module per action area: Orders, Opening, Loot, Inventory, Perks, Settings,
-               Rewards, Rankings, Plots, View, State, Tutorial, Mop
+               Rewards, Rankings, Plots, View, State, Tutorial, Mop, MopLogic
   Economy/     prices and random rolls
   World/       binds the Studio scene: World, Sector/, Boards, Delivery, Items, Hall, ItemAssets
   Visuals/     Containers/ (one module per type), DropEffects/ (one module per style)
@@ -78,6 +78,7 @@ saves: renaming one is a data change.
 - `scripts/check.ps1` / `check.sh`: StyLua, Selene, Rojo build.
 - `lune run tests/requires.luau`: every require resolves and every `Module.member` exists.
 - `lune run tests/perktree.luau`: visibility and layout of the perk tree.
+- `lune run tests/mop.luau`: mopping rewards, hourly cap, movement check, spot kinds, upgrades and milestones.
 - `lune run tests/snapshot.luau`: content, prices, odds, perk rules and seeded loot did not change.
   After an intended balance or content change run it with `--update` and review the diff.
 - `lune run scripts/balance.luau`: progression pace.
