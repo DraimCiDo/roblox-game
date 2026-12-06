@@ -24,6 +24,7 @@ local Hall = require(script.Parent.Parent.World.Hall)
 local ItemAssets = require(script.Parent.Parent.World.ItemAssets)
 local World = require(script.Parent.Parent.World.World)
 local Data = require(script.Parent.PlayerDataService)
+local MonetizationService = require(script.Parent.MonetizationService)
 
 local REMOTE_ACTIONS: { [string]: boolean } = {
 	buy = true,
@@ -41,6 +42,7 @@ local REMOTE_ACTIONS: { [string]: boolean } = {
 	effect = true,
 	buyEffect = true,
 	mopUpgrade = true,
+	shopBuy = true,
 }
 
 local SimulatorService = {}
@@ -70,6 +72,12 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 		local station = Plots.menuPart(plot, argument)
 		if station and World.Near(player, station, Rules.Range.Station) then
 			State.interface:FireClient(player, "menu", argument)
+		end
+		return
+	end
+	if action == "shopBuy" then
+		if not physical then
+			MonetizationService.prompt(player, argument)
 		end
 		return
 	end

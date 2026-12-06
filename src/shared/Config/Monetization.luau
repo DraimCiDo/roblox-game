@@ -115,6 +115,11 @@ function Monetization.find(key: string): Offer?
 	return byKey[key]
 end
 
+-- Extra order slots given by owned passes.
+function Monetization.extraOrderSlots(passes: { [string]: boolean }): number
+	return if passes.orderSlot then Monetization.OrderSlots else 0
+end
+
 -- Whether the offer was created in Creator Hub and can be sold.
 function Monetization.available(offer: Offer): boolean
 	return offer.Id > 0
