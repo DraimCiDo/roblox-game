@@ -21,6 +21,16 @@ local GLOW_TIERS = {
 	{ Max = 100, Color = Color3.fromRGB(255, 200, 60), Strength = 1.6 },
 }
 
+-- Tier index (1-5) and glow colour for a quality value; shared with the landing effect.
+local function glowTier(quality: number): (number, Color3)
+	for index, entry in GLOW_TIERS do
+		if quality <= entry.Max then
+			return index, entry.Color
+		end
+	end
+	return 1, GLOW_TIERS[1].Color
+end
+
 -- Свечение лута по форме предмета: контур (Highlight) цвета качества обвивает модель, лёгкая заливка
 -- и слабый свет; у хороших находок — редкие искры. Highlight рисуется только снаружи стен (Occluded).
 -- Клиент рисует не больше 31 Highlight одновременно — лута на площадках заметно меньше.
@@ -84,5 +94,6 @@ end
 
 Items.makeItem = makeItem
 Items.addGlow = addGlow
+Items.glowTier = glowTier
 
 return Items

@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(script.Parent.Parent.Network.Audio)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Box = require(script.Box)
@@ -15,6 +16,8 @@ type Use = Common.Use
 type Kit = Common.Kit
 type Layout = Common.Layout
 local bits = Common.bits
+local rng = Common.rng
+local sparks = Common.sparks
 local buildBox = Box.buildBox
 local boxStep = Box.boxStep
 local buildCrate = Crate.buildCrate
@@ -57,30 +60,50 @@ function Containers.build(order: Types.Order, use: Use, kit: Kit): (Model, { Par
 end
 
 -- Поворачивает метку и спицы ручки сейфа; phase от 0 до 1.
-function Containers.prepareRelease(model: Model, duration: number): ()
+-- An opened container does not fall or open anything: it dissolves where it stands. Parts fade and shrink
+-- from the bottom up with sparks, lights go out, and a final flash and ring close the effect.
+function Containers.dissolve(model: Model, duration: number): ()
 	model:SetAttribute("Releasing", true)
+	local pieces: { BasePart } = {}
 	for _, child in model:GetDescendants() do
 		if child:IsA("BasePart") then
 			child.CanCollide = false
+			table.insert(pieces, child)
+		elseif child:IsA("SurfaceGui") or child:IsA("ParticleEmitter") then
+			child.Enabled = false
+		elseif child:IsA("PointLight") then
+			TweenService:Create(child, TweenInfo.new(duration * 0.6), { Brightness = 0 }):Play()
 		end
-	end
-	local layout = Layouts[model]
-	if not layout then
-		return
 	end
 	local base = model:GetPivot()
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Quad)
-	-- Открытые двери грузового контейнера выступают за границы шахты.
-	for _, group in { "Door-1", "Door1" } do
-		local doors = layout.Groups[group]
-		if not doors then
-			continue
-		end
-		for _, piece in doors do
-			local closed = base * layout.Rest[piece]
-			TweenService:Create(piece, info, { CFrame = closed }):Play()
-		end
+	local lowest, highest = math.huge, -math.huge
+	for _, piece in pieces do
+		lowest = math.min(lowest, piece.Position.Y)
+		highest = math.max(highest, piece.Position.Y)
 	end
+	local span = math.max(highest - lowest, 0.1)
+	local fadeTime = duration * 0.45
+	local burstChance = math.min(1, 30 / math.max(#pieces, 1))
+	for _, piece in pieces do
+		local height = (piece.Position.Y - lowest) / span
+		local delay = height * duration * 0.4 + rng:NextNumber(0, duration * 0.1)
+		task.delay(delay, function()
+			if not piece.Parent then
+				return
+			end
+			local info = TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			TweenService:Create(piece, info, { Transparency = 1, Size = piece.Size * 0.5 }):Play()
+			if rng:NextNumber() < burstChance then
+				sparks(model, piece.CFrame, 3, piece.Color, 7, -3)
+			end
+		end)
+	end
+	Audio.at(model, "whoosh", 1.3)
+	task.delay(duration * 0.6, function()
+		if model.Parent then
+			sparks(model, base * CFrame.new(0, 2, 0), 24, Color3.fromRGB(255, 255, 255), 14, -2)
+		end
+	end)
 end
 
 function Containers.rotateDial(model: Model, base: CFrame, phase: number): ()

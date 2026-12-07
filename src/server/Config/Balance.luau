@@ -12,6 +12,10 @@ return {
 	-- Rare items of a variant container are this many times more frequent.
 	VariantRareEmphasis = 2,
 
+	-- Beginner protection: while fewer than Opens containers are opened, a container worth less than its order price
+	-- is rerolled up to Rerolls times and the best attempt is kept.
+	StartProtection = { Opens = 12, Rerolls = 2 },
+
 	-- Quality roll: Chance in percent (must sum to 100) of a value between Min and Max.
 	Quality = {
 		{ Chance = 20, Min = 1, Max = 20 },

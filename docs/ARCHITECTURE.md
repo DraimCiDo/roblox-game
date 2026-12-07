@@ -81,6 +81,7 @@ saves: renaming one is a data change.
 - `lune run tests/mop.luau`: mopping rewards, hourly cap, movement check, spot kinds, upgrades and milestones.
 - `lune run tests/monetization.luau`: Robux offer config and the effect of paid offers on prices and order slots.
 - `lune run tests/daily.luau`: playtime reward steps, day rollover, claiming and the v4 to v5 save migration.
+- `lune run tests/startprotection.luau`: beginner protection rerolls losing early containers.
 - `lune run tests/saverecord.luau`: a stored record that cannot be read fails at load, even under a foreign session lock.
 - `lune run tests/snapshot.luau`: content, prices, odds, perk rules and seeded loot did not change.
   After an intended balance or content change run it with `--update` and review the diff.
