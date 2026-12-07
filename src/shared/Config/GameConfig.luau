@@ -36,4 +36,6 @@ return table.freeze({
 	MaxPlayers = 6,
 	OrderPrice = 2500,
 	DailySeconds = 900,
+	-- Off: no guide hints are sent and TutorialDone is left untouched. Set true to bring the tutorial back.
+	TutorialEnabled = false,
 })
