@@ -1,7 +1,7 @@
 --!nocheck
 -- Studio command-bar snippet: lays out every item model in a grid at the origin of Workspace, with its key
 -- as a label, so the models can be reviewed side by side. Run with Rojo connected; delete the folder
--- "ItemGallery" afterwards. It only reads shared modules and creates unanchored-free preview parts.
+-- "ItemGallery" afterwards. It only reads shared modules and creates preview instances.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
