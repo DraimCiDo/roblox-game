@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Types = require(ReplicatedStorage.Shared.Types)
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.Notices)
 local Data = require(script.Parent.Parent.Services.PlayerDataService)
 local Economy = require(script.Parent.Parent.Economy.Economy)
@@ -86,7 +87,7 @@ function View.publish(player: Player): ()
 end
 -- Отправляет клиенту текущую подсказку обучения; повторно только при смене шага или цели.
 function View.updateGuide(player: Player, session: State.Session, data: Types.PlayerData): ()
-	if data.TutorialDone then
+	if not GameConfig.TutorialEnabled or data.TutorialDone then
 		return
 	end
 	local step = Tutorial.evaluate(data, session.Plot)
