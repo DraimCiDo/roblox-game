@@ -75,8 +75,7 @@ local function fingerprint(data: Types.View): string
 		tostring(data.OrderProgress),
 		tostring(data.OrderDeadline),
 		tostring(data.RemainingLoot),
-		tostring(data.DailyClaim),
-		tostring(data.DailyReadyAt),
+		`{data.Daily.Day}.{data.Daily.Claimed}.{table.concat(data.Daily.Rewards, ",")}`,
 		tostring(data.Mop.Spots),
 	}
 	for _, item in data.Inventory do
@@ -202,7 +201,7 @@ local function refresh(preserveScroll: boolean?): ()
 	elseif key == "loot" then
 		Loot.render(data)
 	elseif key == "daily" then
-		Daily.render()
+		Daily.render(data)
 	elseif key == "settings" then
 		Settings.render(data)
 	elseif key == "mop" then

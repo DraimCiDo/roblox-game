@@ -2,7 +2,7 @@
 local Types = require(script.Parent.Parent.Types)
 
 local DEFAULT_DATA: Types.PlayerData = {
-	Version = 4,
+	Version = 5,
 	Coins = 2500,
 	Earned = 0,
 	Opened = 0,
@@ -15,7 +15,7 @@ local DEFAULT_DATA: Types.PlayerData = {
 	Displays = {},
 	Perks = {},
 	Orders = {},
-	DailyClaim = -1,
+	Daily = { Day = -1, Seconds = 0, Claimed = 0 },
 	Effect = "standard",
 	Effects = {},
 	Mop = { Spots = 0, Upgrades = {}, HourStart = 0, HourEarned = 0 },
@@ -26,7 +26,7 @@ local DEFAULT_DATA: Types.PlayerData = {
 return table.freeze({
 	DataStoreName = "PlayerData_v1",
 	RankingStoreName = "LifetimeCoinsEarned_v1",
-	DataSchemaVersion = 4,
+	DataSchemaVersion = 5,
 	DefaultData = table.freeze(DEFAULT_DATA),
 	AutosaveInterval = 45,
 	SessionLockSeconds = 90,
@@ -35,7 +35,6 @@ return table.freeze({
 	FailedSaveRetryInterval = 10,
 	MaxPlayers = 6,
 	OrderPrice = 2500,
-	DailySeconds = 900,
 	-- Off: no guide hints are sent and TutorialDone is left untouched. Set true to bring the tutorial back.
 	TutorialEnabled = false,
 })

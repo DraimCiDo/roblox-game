@@ -102,7 +102,7 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 		elseif action == "skipTutorial" then
 			updated = Settings.skipTutorial(player, data)
 		elseif action == "daily" then
-			updated = Rewards.claimDaily(player, session, data, now)
+			updated = Rewards.claimDaily(player, data, now)
 		elseif action == "sell" or action == "collection" or action == "display" or action == "removeDisplay" then
 			updated = Inventory.act(player, plot, data, action, argument, extra)
 		elseif order and (action == "pickup" or action == "quickSell" or action == "quickCollect") then
@@ -110,6 +110,9 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 		end
 	end)
 	if updated then
+		if action ~= "daily" and action ~= "setVolume" then
+			Rewards.touch(player, now)
+		end
 		View.sync(player, session, scatter)
 	end
 end
@@ -174,6 +177,7 @@ function SimulatorService:Start(): ()
 			World.RecoverFromShaft(player, plots)
 			Orders.tick(player, session, now)
 			Rewards.payGallery(player, session, now)
+			Rewards.trackPlaytime(player, session, now)
 		end
 		task.wait(Rules.TickInterval)
 	end

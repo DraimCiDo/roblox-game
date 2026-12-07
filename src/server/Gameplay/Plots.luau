@@ -4,7 +4,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.Notices)
 local Data = require(script.Parent.Parent.Services.PlayerDataService)
@@ -34,7 +33,6 @@ function Plots.occupy(player: Player, use: (Player, string, string?) -> ()): ()
 	local owned = plot
 	local session: State.Session = {
 		Plot = owned,
-		ReadyAt = Workspace:GetServerTimeNow() + Config.DailySeconds,
 		RemoteAt = -math.huge,
 		PhysicalAt = {},
 		Initialized = false,
@@ -91,6 +89,7 @@ function Plots.release(player: Player): ()
 	State.stats[player] = nil
 	State.guides[player] = nil
 	State.galleryAt[player] = nil
+	State.playtime[player] = nil
 	local session = State.sessions[player]
 	if session then
 		World.Clear(session.Plot)

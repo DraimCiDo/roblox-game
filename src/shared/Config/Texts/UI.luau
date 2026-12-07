@@ -93,9 +93,14 @@ return {
 	claimReward = "Забрать награду",
 	claimed = "ПОЛУЧЕНО",
 	ready = "ГОТОВО",
-	claimedToday = "Награда сегодня получена",
-	rewardAvailable = "Награда доступна · +{reward} монет",
-	rewardPending = "До получения награды · +{reward} монет",
+	dailyMinutes = "{count} мин",
+	dailyHours = "{count} ч",
+	dailyReady = "Награда готова · можно забрать",
+	dailyNext = "До следующей награды {time} · +{reward} монет",
+	dailyDone = "Все награды за сегодня собраны",
+	dailyReset = "Сброс прогресса через {time}",
+	dailyIdle = "Время не идёт: двигайтесь или занимайтесь делом",
+	dailyStep = "+{reward}",
 
 	-- Dial
 	dialPin = "Штифт {stage} из {total}",

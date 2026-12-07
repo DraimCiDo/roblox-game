@@ -8,7 +8,6 @@ local State = {}
 
 export type Session = {
 	Plot: World.Plot,
-	ReadyAt: number,
 	RemoteAt: number,
 	PhysicalAt: { [string]: number },
 	Initialized: boolean,
@@ -16,6 +15,10 @@ export type Session = {
 	Use: World.Use,
 }
 
+-- Play time tracking of the daily reward: Pending are seconds not yet written to the save.
+export type Playtime = { ActiveAt: number, Position: Vector3?, TickAt: number, Pending: number, Counting: boolean }
+
+State.playtime = {} :: { [Player]: Playtime }
 State.sessions = {} :: { [Player]: Session }
 State.occupants = {} :: { [number]: Player }
 State.dialStages = {} :: { [Player]: number }

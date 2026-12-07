@@ -190,10 +190,9 @@ function Economy.orderPrice(data: Types.PlayerData): number
 	)
 end
 
-function Economy.dailyReward(data: Types.PlayerData): number
-	return math.round(
-		Economy.orderPrice(data) * Balance.DailyRewardOrders * (1 + E.DailyStep * (data.Perks.daily or 0))
-	)
+-- Reward of a daily step worth the given number of order prices.
+function Economy.dailyReward(data: Types.PlayerData, orders: number): number
+	return math.round(Economy.orderPrice(data) * orders * (1 + E.DailyStep * (data.Perks.daily or 0)))
 end
 
 function Economy.newOrder(data: Types.PlayerData, starter: boolean): Types.Order

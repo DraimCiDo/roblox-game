@@ -29,7 +29,8 @@ export type PlayerData = {
 	Displays: { [string]: Item },
 	Perks: { [string]: number },
 	Orders: { Order },
-	DailyClaim: number,
+	-- Playtime reward progress of the current UTC day.
+	Daily: DailyProgress,
 	-- Выбранный эффект выпадения и купленные эффекты.
 	Effect: string,
 	Effects: { [string]: boolean },
@@ -40,6 +41,20 @@ export type PlayerData = {
 	Receipts: { string },
 }
 
+-- Day is the UTC day number, Seconds the active play time of that day (capped at the last step),
+-- Claimed how many steps of DailyRewards.Steps were already paid out.
+export type DailyProgress = { Day: number, Seconds: number, Claimed: number }
+
+-- Seconds is the server value as of AsOf (server time); the client adds the time since while Counting is true.
+export type DailyView = {
+	Day: number,
+	Seconds: number,
+	Claimed: number,
+	AsOf: number,
+	Counting: boolean,
+	Rewards: { number },
+}
+
 -- HourStart (os.time) and HourEarned describe the current hourly earning window of the job.
 export type MopProgress = { Spots: number, Upgrades: { [string]: number }, HourStart: number, HourEarned: number }
 
@@ -48,7 +63,6 @@ export type View = {
 	Earned: number,
 	Opened: number,
 	OrderPrice: number,
-	DailyReward: number,
 	VolumeUi: number,
 	VolumeWorld: number,
 	Inventory: { Item },
@@ -64,8 +78,7 @@ export type View = {
 	OrderDeadline: number?,
 	RemainingLoot: number,
 	Prices: { [string]: number },
-	DailyReadyAt: number,
-	DailyClaim: number,
+	Daily: DailyView,
 	Effect: string,
 	Effects: { [string]: boolean },
 	Mop: MopProgress,
