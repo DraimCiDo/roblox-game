@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Containers = require(script.Parent.Parent.Visuals.Containers)
 local DropEffects = require(script.Parent.Parent.Visuals.DropEffects)
+local LootLanding = require(script.Parent.Parent.Visuals.LootLanding)
 local Sector = require(script.Parent.Sector)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -31,8 +32,8 @@ local boards = Boards.boards
 local rankingBoard = Boards.rankingBoard
 local makeItem = Items.makeItem
 local addGlow = Items.addGlow
-local GATE_MOVE_TIME = Delivery.GATE_MOVE_TIME
-local DISPOSAL_TRAVEL_TIME = Delivery.DISPOSAL_TRAVEL_TIME
+local glowTier = Items.glowTier
+local DISSOLVE_TIME = 1.4
 local CONTAINER_PIVOT_HEIGHT = Delivery.CONTAINER_PIVOT_HEIGHT
 type Plot = Delivery.Plot
 local moveGate = Delivery.moveGate
@@ -425,16 +426,8 @@ function World.Release(plot: Plot): number
 		return 0
 	end
 	plot.Releasing = true
-	Containers.prepareRelease(model, GATE_MOVE_TIME)
-	moveGate(plot, "lower", true)
-	animate(model, model:GetPivot(), plot.DisposalPoint.CFrame, DISPOSAL_TRAVEL_TIME, 0, GATE_MOVE_TIME)
-	local closeAt = GATE_MOVE_TIME + DISPOSAL_TRAVEL_TIME
-	task.delay(closeAt, function()
-		if plot.Active == model and plot.Releasing then
-			moveGate(plot, "lower", false)
-		end
-	end)
-	return closeAt + GATE_MOVE_TIME
+	Containers.dissolve(model, DISSOLVE_TIME)
+	return DISSOLVE_TIME + 0.2
 end
 
 -- Выбранный владельцем эффект выпадения для сектора.
@@ -540,6 +533,8 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 				task.delay(lead + 0.65, function()
 					if prop.Parent then
 						prop:SetAttribute("Settled", true)
+						local tier, color = glowTier(item.Quality)
+						LootLanding.play(target, tier, color)
 					end
 				end)
 			else

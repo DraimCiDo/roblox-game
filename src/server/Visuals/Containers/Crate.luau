@@ -16,14 +16,16 @@ local swingAll = Common.swingAll
 local fade = Common.fade
 local sparks = Common.sparks
 local launch = Common.launch
+local shards = Common.shards
 local add = Common.add
 local join = Common.join
 local hinge = Common.hinge
 
 local Crate = {}
 
-local WOOD = { Color3.fromRGB(158, 110, 68), Color3.fromRGB(144, 98, 60), Color3.fromRGB(170, 122, 78) }
-local WOOD_DARK = Color3.fromRGB(96, 66, 44)
+local WOOD = { Color3.fromRGB(196, 140, 82), Color3.fromRGB(178, 124, 72), Color3.fromRGB(214, 158, 96) }
+local WOOD_DARK = Color3.fromRGB(122, 82, 50)
+local NAIL = Color3.fromRGB(70, 74, 84)
 
 -- ============ Деревянный ящик ============
 
@@ -58,6 +60,60 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 			)
 			hinge(b, piece, pivot, axis, angle)
 			join(b, "Walls", piece)
+		end
+		-- Diagonal brace and corner nails, hinged together with the wall.
+		local nx = if alongZ then math.sign(x) else 0
+		local nz = if alongZ then 0 else math.sign(z)
+		local function deco(
+			name: string,
+			frame: CFrame,
+			size: Vector3,
+			color: Color3,
+			material: Enum.Material,
+			round: boolean?
+		)
+			local extra = add(b, name, frame, size, color, material)
+			if round then
+				extra.Shape = Enum.PartType.Cylinder
+			end
+			hinge(b, extra, pivot, axis, angle)
+			join(b, "Walls", extra)
+		end
+		local mid = Vector3.new(x + nx * 0.2, f + h / 2, z + nz * 0.2)
+		if alongZ then
+			deco(
+				"Раскос",
+				CFrame.new(mid) * CFrame.Angles(0.62, 0, 0),
+				Vector3.new(0.12, 0.45, 4.6),
+				WOOD_DARK,
+				Enum.Material.Wood
+			)
+		else
+			deco(
+				"Раскос",
+				CFrame.new(mid) * CFrame.Angles(0, 0, 0.62),
+				Vector3.new(long - 1, 0.45, 0.12),
+				WOOD_DARK,
+				Enum.Material.Wood
+			)
+		end
+		for _, up in { 0.18, h - 0.18 } do
+			for _, along in { -1, 1 } do
+				local at = Vector3.new(x + nx * 0.2, f + up, z + nz * 0.2)
+					+ (
+						if alongZ
+							then Vector3.new(0, 0, along * (long / 2 - 0.3))
+							else Vector3.new(along * (long / 2 - 0.3), 0, 0)
+					)
+				deco(
+					"Гвоздь",
+					CFrame.new(at),
+					if alongZ then Vector3.new(0.08, 0.2, 0.2) else Vector3.new(0.2, 0.2, 0.08),
+					NAIL,
+					Enum.Material.Metal,
+					alongZ
+				)
+			end
 		end
 	end
 	local edge = w / 2 - 0.15
@@ -143,6 +199,7 @@ local function crateBreak(ctx: Ctx, band: Part, index: number, broken: number, i
 		launch(ctx.Model, band, Vector3.new(rand(-6, 6), 18, outward * 16))
 		launch(ctx.Model, lock, Vector3.new(rand(-6, 6), 14, outward * 12))
 		sparks(ctx.Model, band.CFrame, 14, WOOD[1], 18)
+		sparks(ctx.Model, band.CFrame, 8, Color3.fromRGB(214, 196, 166), 8, 3)
 	end
 	band.Transparency = 1
 	band.CanCollide = false
@@ -170,10 +227,20 @@ local function crateCollapse(ctx: Ctx, instant: boolean): ()
 		Audio.at(ctx.Model, "woodCrash")
 		sparks(ctx.Model, ctx.Base * CFrame.new(0, CRATE_HEIGHT, 0), 30, WOOD[2], 28)
 		sparks(ctx.Model, ctx.Base * CFrame.new(0, 1.5, 0), 16, Color3.fromRGB(210, 190, 160), 16, 6)
+		local first = layout.Groups.Walls[1]
+		if first then
+			shards(ctx.Model, first, 10, 16)
+		end
+		task.delay(0.45, function()
+			if ctx.Model.Parent then
+				Audio.at(ctx.Model, "thud")
+				sparks(ctx.Model, ctx.Base * CFrame.new(0, 0.3, 0), 22, Color3.fromRGB(214, 196, 166), 10, 3)
+			end
+		end)
 	end
 	fade(layout.Groups.Lid, 0)
 	fade(layout.Groups.Posts, if instant then 0 else 0.25)
-	swingAll(ctx, layout.Groups.Walls, if instant then 0 else 0.65, Enum.EasingStyle.Sine)
+	swingAll(ctx, layout.Groups.Walls, if instant then 0 else 0.85, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
 end
 
 Crate.buildCrate = buildCrate

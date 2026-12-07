@@ -22,9 +22,10 @@ local light = Common.light
 
 local Safe = {}
 
-local SAFE_BODY = Color3.fromRGB(82, 96, 112)
-local SAFE_DOOR = Color3.fromRGB(108, 124, 142)
-local BRASS = Color3.fromRGB(232, 184, 74)
+local SAFE_BODY = Color3.fromRGB(48, 104, 148)
+local SAFE_DOOR = Color3.fromRGB(70, 138, 186)
+local BRASS = Color3.fromRGB(255, 200, 70)
+local YELLOW = Color3.fromRGB(255, 214, 80)
 
 -- ============ Сейф ============
 
@@ -67,6 +68,30 @@ local function buildSafe(b: Build, openParts: { Part }): ()
 			STEEL,
 			Enum.Material.Metal
 		)
+	end
+	-- Chunky feet and corner studs give the body a toy-like silhouette.
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			addCylinder(
+				b,
+				"Ножка",
+				Vector3.new(x * 2.7, -0.05, z * 2.7),
+				"y",
+				0.5,
+				0.9,
+				BRASS,
+				Enum.Material.Metal
+			)
+			local stud = add(
+				b,
+				"Заклёпка",
+				CFrame.new(x * 2.9, 4.1, z * 2.9),
+				Vector3.new(0.4, 0.4, 0.4),
+				BRASS,
+				Enum.Material.Metal
+			)
+			stud.Shape = Enum.PartType.Ball
+		end
 	end
 	for _, y in { 1.0, 3.5 } do
 		addCylinder(b, "Петля", Vector3.new(-2.55, y, -3.3), "y", 0.7, 0.3, IRON, Enum.Material.Metal)
@@ -152,6 +177,25 @@ local function buildSafe(b: Build, openParts: { Part }): ()
 		join(b, "Lamps", lamp)
 		join(b, "Door", lamp)
 	end
+	-- Rivets around the door panel and a brass trim strip.
+	for index = 0, 7 do
+		for _, row in { 0, 1 } do
+			local rivet = addCylinder(
+				b,
+				"Заклёпка",
+				Vector3.new(-1.9 + index * 0.55, if row == 0 then 0.85 else 3.65, -3.5),
+				"z",
+				0.1,
+				0.2,
+				BRASS,
+				Enum.Material.Metal
+			)
+			join(b, "Door", rivet)
+		end
+	end
+	local trim =
+		add(b, "Накладка", CFrame.new(0, 3.2, -3.5), Vector3.new(4.2, 0.12, 0.06), BRASS, Enum.Material.Metal)
+	join(b, "Door", trim)
 	for _, piece in b.Layout.Groups.Door do
 		hinge(b, piece, SAFE_DOOR_PIVOT, Vector3.yAxis, 1.85)
 	end
@@ -160,8 +204,18 @@ end
 
 local function safeOpen(ctx: Ctx, instant: boolean): ()
 	local layout = ctx.Layout
-	for _, lamp in layout.Groups.Lamps do
-		lamp.Color = GREEN
+	-- Lamps turn red, yellow, green one after another, like a lock accepting the code.
+	for index, lamp in layout.Groups.Lamps do
+		if instant then
+			lamp.Color = GREEN
+		else
+			lamp.Color = YELLOW
+			task.delay(0.1 * index, function()
+				if lamp.Parent then
+					lamp.Color = GREEN
+				end
+			end)
+		end
 	end
 	-- Засовы уходят в дверь; новое положение запоминаем, чтобы дверь повернулась вместе с ними.
 	for _, bolt in layout.Groups.Bolts do
@@ -183,13 +237,14 @@ local function safeOpen(ctx: Ctx, instant: boolean): ()
 	local cavity = layout.Named.Cavity
 	local glow = cavity:FindFirstChildWhichIsA("PointLight")
 	local function swing()
-		swingAll(ctx, layout.Groups.Door, if instant then 0 else 1.0, Enum.EasingStyle.Sine)
+		swingAll(ctx, layout.Groups.Door, if instant then 0 else 1.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		if glow then
 			if instant then
 				glow.Brightness = 2.5
 			else
 				TweenService:Create(glow, TweenInfo.new(0.6), { Brightness = 2.5 }):Play()
-				sparks(ctx.Model, cavity.CFrame * CFrame.new(0, 0, -0.4), 22, BRASS, 18, 10)
+				sparks(ctx.Model, cavity.CFrame * CFrame.new(0, 0, -0.4), 26, BRASS, 18, 10)
+				sparks(ctx.Model, cavity.CFrame * CFrame.new(0, 0, -0.4), 12, YELLOW, 8, -2)
 				Audio.at(ctx.Model, "scrape")
 			end
 		end
