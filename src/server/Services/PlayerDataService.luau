@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 local TableUtil = require(ReplicatedStorage.Shared.Util.TableUtil)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.Notices)
+local DailyLogic = require(script.Parent.Parent.Gameplay.DailyLogic)
 local SaveRecord = require(script.Parent.Parent.Gameplay.SaveRecord)
 
 type Profile = {
@@ -101,6 +102,11 @@ local function migrate(saved: any): Types.PlayerData
 	-- v4 adds Passes and Receipts (Robux purchases); reconcile below fills them in.
 	if saved.Version < 4 then
 		saved.Version = 4
+	end
+	-- v5 replaces DailyClaim with Daily (playtime rewards).
+	if saved.Version < 5 then
+		DailyLogic.fromLegacy(saved)
+		saved.Version = 5
 	end
 	return TableUtil.reconcile(saved, Config.DefaultData) :: Types.PlayerData
 end

@@ -192,7 +192,7 @@ for _, profile in PROFILES do
 		Economy.recycleLimit(data),
 		Economy.cashback(data, 12345),
 		Economy.galleryIncome(data),
-		Economy.dailyReward(data)
+		Economy.dailyReward(data, 1)
 	)
 	for _, kind in sorted(Catalog.Items) do
 		local prices = {}
@@ -203,7 +203,7 @@ for _, profile in PROFILES do
 	end
 	for _, opened in OPENED do
 		local at = playerData(perks, opened)
-		out(`order price {name} {opened}`, Economy.orderPrice(at), Economy.dailyReward(at))
+		out(`order price {name} {opened}`, Economy.orderPrice(at), Economy.dailyReward(at, 1))
 	end
 	for stage = 1, Economy.DialStages do
 		out(`dial {name} {stage}`, Economy.dial({ Target = 0.37 }, stage, perks))

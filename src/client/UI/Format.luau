@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local DailyRewards = require(ReplicatedStorage.Shared.Config.DailyRewards)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Style = require(script.Parent.Style)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.UI)
@@ -36,10 +37,28 @@ function Formatting.itemDetails(item: Types.Item): string
 	return `{Catalog.condition(item.Quality)} · {item.Quality}/100`
 end
 
-function Formatting.dailyState(data: Types.View, now: number): (boolean, number, boolean)
-	local claimed = data.DailyClaim >= math.floor(now / 86400)
-	local remaining = math.max(0, math.ceil(data.DailyReadyAt - now))
-	return claimed, remaining, not claimed and remaining == 0
+-- Play time of today in seconds, reached steps and whether something can be claimed.
+-- The server value is topped up with the time since it was sent while the server counts the player.
+function Formatting.dailyState(data: Types.View, now: number): (number, number, boolean)
+	local daily = data.Daily
+	local steps = DailyRewards.Steps
+	if daily.Day ~= math.floor(now / 86400) then
+		return 0, 0, false
+	end
+	local seconds = daily.Seconds + (if daily.Counting then math.max(0, now - daily.AsOf) else 0)
+	seconds = math.min(seconds, steps[#steps])
+	local reached = 0
+	for index, need in steps do
+		if seconds >= need then
+			reached = index
+		end
+	end
+	return seconds, reached, reached > daily.Claimed
+end
+
+-- Hours, minutes and seconds: 1:05:09.
+function Formatting.longClock(seconds: number): string
+	return string.format("%d:%02d:%02d", seconds // 3600, seconds % 3600 // 60, seconds % 60)
 end
 
 function Formatting.containerName(data: Types.View): string

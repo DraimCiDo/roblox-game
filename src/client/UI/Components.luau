@@ -18,6 +18,7 @@ local Components = {}
 
 Components.coin = Formatting.coin
 Components.clock = Formatting.clock
+Components.longClock = Formatting.longClock
 Components.qualityColor = Formatting.qualityColor
 Components.itemDetails = Formatting.itemDetails
 Components.dailyState = Formatting.dailyState
@@ -26,7 +27,15 @@ Components.progressText = Formatting.progressText
 Components.status = Formatting.status
 Components.short = Formatting.short
 
-export type DailyWidgets = { Time: TextLabel, Caption: TextLabel, Fill: Frame, Button: TextButton }
+export type DailyRow = { Card: Frame, State: TextLabel }
+export type DailyWidgets = {
+	Time: TextLabel,
+	Caption: TextLabel,
+	Hint: TextLabel,
+	Fill: Frame,
+	Button: TextButton,
+	Rows: { DailyRow },
+}
 export type DialWidgets = { Needle: Frame, Time: TextLabel, Glow: UIStroke }
 export type LiveWidgets = { Delivery: TextLabel?, Daily: DailyWidgets?, Dial: DialWidgets? }
 export type TileOptions = {

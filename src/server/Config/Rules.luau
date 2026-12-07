@@ -5,6 +5,9 @@ return {
 	-- Minimum pause between two actions of one player.
 	ActionInterval = 0.14,
 	GalleryInterval = 10,
+	-- Daily reward play time: counted while the player moved or acted within ActiveWindow seconds.
+	-- Moving less than MoveDistance studs is not movement; one tick adds at most MaxTickSeconds.
+	Playtime = { ActiveWindow = 60, MoveDistance = 1, MaxTickSeconds = 2 },
 	Range = {
 		-- Terminal, storage, collections, loot panel and most containers.
 		Station = 11,

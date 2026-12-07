@@ -7,10 +7,11 @@ diff of `tests/snapshot.txt`: it lists exactly what changed in prices, odds and 
 | What | File |
 | --- | --- |
 | Item prices, drop weights, items per container, delivery time, opening steps | `src/server/Config/Loot.luau` |
-| Quality chances and price multiplier, order price share, daily reward, safe mini-game | `src/server/Config/Balance.luau` |
-| Distances, action rate limit, gallery interval, mopping physics and anti-cheat limits | `src/server/Config/Rules.luau` |
-| Start coins, minimum order price, daily reward delay, save retries, session lock and load wait times, DataStore names | `src/shared/Config/GameConfig.luau` |
+| Quality chances and price multiplier, order price share, daily reward sizes, safe mini-game | `src/server/Config/Balance.luau` |
+| Distances, action rate limit, gallery interval, daily reward play time rules, mopping physics and anti-cheat limits | `src/server/Config/Rules.luau` |
+| Start coins, minimum order price, save retries, session lock and load wait times, DataStore names | `src/shared/Config/GameConfig.luau` |
 | Mopping job: reward, hourly cap, spot kinds, dirty mop, upgrades, milestones | `src/shared/Config/MopJob.luau` |
+| Daily reward steps (seconds of play per step) | `src/shared/Config/DailyRewards.luau` |
 | Container names, laboratory levels, container odds | `src/shared/Config/Containers.luau` |
 | Item names, sizes, colors | `src/shared/Config/Items.luau` |
 | Collections | `src/shared/Config/Collections.luau` |

@@ -38,8 +38,8 @@ return {
 
 	-- Order price floor after discounts.
 	MinOrderPrice = 10,
-	-- Daily reward in current order prices.
-	DailyRewardOrders = 2,
+	-- Daily reward of each step of shared/Config/DailyRewards.luau, in current order prices.
+	DailyRewardOrders = { 1, 2, 4, 8, 12 },
 	-- Delivery seconds when "express" fires.
 	ExpressDelivery = 0.6,
 

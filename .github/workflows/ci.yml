@@ -38,6 +38,7 @@ jobs:
           lune run tests/mop.luau
           lune run tests/saverecord.luau
           lune run tests/monetization.luau
+          lune run tests/daily.luau
           lune run tests/startprotection.luau
 
       - name: Сохранить сборку
