@@ -49,7 +49,7 @@ displaySizes: {1="small",2="small",3="small",4="small",5="small",6="small",7="la
 branches: {1={Key="logistics",Name="Логистика"},2={Key="storage",Name="Склад"},3={Key="trade",Name="Торговля"},4={Key="luck",Name="Удача"},5={Key="mastery",Name="Мастерство"},6={Key="collections",Name="Коллекции"},7={Key="lockpick",Name="Взлом"}}
 dropEffects: {1={Count=24,Details="Тёплые искры. Есть у всех.",Gravity=-30,Key="standard",Name="Стандартный",Primary=1, 0.8392157, 0.47058824,Secondary=1, 0.5882353, 0.27450982,Speed=16,Style="sparks"},2={Count=46,Details="Разноцветный праздничный залп.",Gravity=-36,Key="confetti",Name="Конфетти",Price=15000,Primary=1, 0.3882353, 0.627451,Secondary=0.35686275, 0.9098039, 0.87058824,Speed=20,Style="confetti"},3={Count=56,Details="Награда за 50 открытых контейнеров.",Gravity=-10,Key="inferno",Name="Огненный взрыв",Opened=50,Primary=1, 0.47058824, 0.15686275,Secondary=1, 0.23529412, 0.15686275,Speed=26,Style="fire"},4={Count=50,Details="Холодное сияние и медленно падающий иней.",Gravity=-6,Key="frost",Name="Ледяная пыль",Price=60000,Primary=0.74509805, 0.9411765, 1,Secondary=0.43137255, 0.74509805, 1,Speed=14,Style="frost"},5={Count=64,Details="Награда за 200 открытых контейнеров.",Gravity=4,Key="void",Name="Разлом пустоты",Opened=200,Primary=0.69803923, 0.47058824, 1,Secondary=0.23529412, 0.078431375, 0.47058824,Speed=18,Style="void"},6={Count=80,Details="Густой золотой каскад для самых богатых.",Gravity=-44,Key="gold",Name="Золотой дождь",Price=250000,Primary=1, 0.8784314, 0.43137255,Secondary=0.9019608, 0.6666667, 0.15686275,Speed=22,Style="gold"},7={Count=40,Details="Мыльные брызги. Награда за 1 000 вымытых пятен.",Gravity=-20,Key="clean",Name="Чистюля",Primary=0.5882353, 0.88235295, 1,Secondary=0.92156863, 0.98039216, 1,Speed=15,Spots=1000,Style="sparks"}}
 defaultEffect: "standard"
-gameConfig: {AutosaveInterval=45,DailySeconds=900,DataSchemaVersion=4,DataStoreName="PlayerData_v1",DefaultData={Coins=2500,Collections={},DailyClaim=-1,Displays={},Earned=0,Effect="standard",Effects={},Inventory={},Mop={HourEarned=0,HourStart=0,Spots=0,Upgrades={}},Opened=0,Orders={},Passes={},Perks={},Receipts={},StarterGranted=false,TutorialDone=false,Version=4,VolumeUi=0.6,VolumeWorld=0.6},FailedSaveRetryInterval=10,LoadWaitSeconds=30,MaxPlayers=6,OrderPrice=2500,RankingStoreName="LifetimeCoinsEarned_v1",SaveRetryAttempts=6,SessionLockSeconds=90,TutorialEnabled=false}
+gameConfig: {AutosaveInterval=45,DataSchemaVersion=5,DataStoreName="PlayerData_v1",DefaultData={Coins=2500,Collections={},Daily={Claimed=0,Day=-1,Seconds=0},Displays={},Earned=0,Effect="standard",Effects={},Inventory={},Mop={HourEarned=0,HourStart=0,Spots=0,Upgrades={}},Opened=0,Orders={},Passes={},Perks={},Receipts={},StarterGranted=false,TutorialDone=false,Version=5,VolumeUi=0.6,VolumeWorld=0.6},FailedSaveRetryInterval=10,LoadWaitSeconds=30,MaxPlayers=6,OrderPrice=2500,RankingStoreName="LifetimeCoinsEarned_v1",SaveRetryAttempts=6,SessionLockSeconds=90,TutorialEnabled=false}
 sound boom: {Fallback="rbxasset://sounds/impact_explosion_03.mp3",Id=9114588782,Range=120,Volume=0.7}
 sound charge: {Fallback="rbxasset://sounds/volume_slider.ogg",FallbackPitch=0.8,Id=9125973984,Range=90,Volume=0.55}
 sound claim: {Fallback="rbxasset://sounds/volume_slider.ogg",FallbackPitch=2.1,Id=1.720820932e+10,Volume=0.45}
@@ -1945,7 +1945,7 @@ effect frost: true | false | false | true
 effect void: true | false | true | true
 effect gold: true | false | false | true
 effect clean: true | false | false | true
-economy none: 15 | 3 | 0 | 0 | 0 | 0 | 15000
+economy none: 15 | 3 | 0 | 0 | 0 | 0 | 7500
 price none anomaly: {1=153000,2=210000,3=297000,4=300000,5=304500,6=390000,7=394500,8=520500,9=525000} | 0 | true
 price none ball: {1=1326,2=1820,3=2574,4=2600,5=2639,6=3380,7=3419,8=4511,9=4550} | 0 | false
 price none bell: {1=1581,2=2170,3=3069,4=3100,5=3146,6=4030,7=4077,8=5379,9=5425} | 0 | false
@@ -1985,21 +1985,21 @@ price none rover: {1=85800,2=114300,3=157800,4=159300,5=161550,6=204300,7=206550
 price none trash: {1=1173,2=1610,3=2277,4=2300,5=2335,6=2990,7=3025,8=3990,9=4025} | 0 | false
 price none trophy: {1=4233,2=5810,3=8217,4=8300,5=8425,6=10790,7=10915,8=14400,9=14525} | 0 | false
 price none tv: {1=4100,2=5449,3=7508,4=7579,5=7686,6=9709,7=9816,8=12798,9=12904} | 0.0675 | true
-order price none 0: 2500 | 5000
-order price none 1: 2500 | 5000
-order price none 12: 4400 | 8800
-order price none 30: 4400 | 8800
-order price none 70: 7500 | 15000
-order price none 150: 7500 | 15000
-order price none 400: 7500 | 15000
-order price none 900: 11700 | 23400
-order price none 2000: 11700 | 23400
-order price none 5000: 16950 | 33900
-order price none 9000: 16950 | 33900
+order price none 0: 2500 | 2500
+order price none 1: 2500 | 2500
+order price none 12: 4400 | 4400
+order price none 30: 4400 | 4400
+order price none 70: 7500 | 7500
+order price none 150: 7500 | 7500
+order price none 400: 7500 | 7500
+order price none 900: 11700 | 11700
+order price none 2000: 11700 | 11700
+order price none 5000: 16950 | 16950
+order price none 9000: 16950 | 16950
 dial none 1: 0.37 | 3 | 0.12
 dial none 2: 0.691444 | 2.4 | 0.1
 dial none 3: 0.221688 | 1.9 | 0.08
-economy half: 35 | 3 | 0.1 | 30 | 741 | 698.0103 | 26400
+economy half: 35 | 3 | 0.1 | 30 | 741 | 698.0103 | 13200
 price half anomaly: {1=348000,2=405000,3=492000,4=435000,5=439500,6=525000,7=565500,8=691500,9=696000} | 0 | true
 price half ball: {1=3016,2=3510,3=4264,4=3770,5=3809,6=4550,7=4901,8=5993,9=6032} | 0 | false
 price half bell: {1=3596,2=4185,3=5084,4=4495,5=4542,6=5425,7=5844,8=7145,9=7192} | 0 | false
@@ -2039,21 +2039,21 @@ price half rover: {1=192600,2=221100,3=264600,4=236100,5=238350,6=281100,7=30135
 price half trash: {1=2668,2=3105,3=3772,4=3335,5=3369,6=4025,7=4336,8=5301,9=5336} | 0 | false
 price half trophy: {1=9628,2=11205,3=13612,4=12035,5=12159,6=14525,7=15646,8=19131,9=19256} | 0 | false
 price half tv: {1=9195,2=10544,3=12603,4=11254,5=11360,6=13384,7=14342,8=17324,9=17431} | 0.135 | true
-order price half 0: 2200 | 8800
-order price half 1: 2200 | 8800
-order price half 12: 3870 | 15480
-order price half 30: 3870 | 15480
-order price half 70: 6600 | 26400
-order price half 150: 6600 | 26400
-order price half 400: 6600 | 26400
-order price half 900: 10300 | 41200
-order price half 2000: 10300 | 41200
-order price half 5000: 14920 | 59680
-order price half 9000: 14920 | 59680
+order price half 0: 2200 | 4400
+order price half 1: 2200 | 4400
+order price half 12: 3870 | 7740
+order price half 30: 3870 | 7740
+order price half 70: 6600 | 13200
+order price half 150: 6600 | 13200
+order price half 400: 6600 | 13200
+order price half 900: 10300 | 20600
+order price half 2000: 10300 | 20600
+order price half 5000: 14920 | 29840
+order price half 9000: 14920 | 29840
 dial half 1: 0.37 | 3.48 | 0.1488
 dial half 2: 0.691444 | 2.784 | 0.124
 dial half 3: 0.221688 | 2.204 | 0.0992
-economy max: 50 | 3 | 0.2 | 60 | 1481 | 1843.824 | 30000
+economy max: 50 | 3 | 0.2 | 60 | 1481 | 1843.824 | 15000
 price max anomaly: {1=543000,2=600000,3=687000,4=570000,5=574500,6=660000,7=724500,8=850500,9=855000} | 0 | true
 price max ball: {1=4706,2=5200,3=5954,4=4940,5=4979,6=5720,7=6279,8=7371,9=7410} | 0 | false
 price max bell: {1=5611,2=6200,3=7099,4=5890,5=5937,6=6820,7=7487,8=8789,9=8835} | 0 | false
@@ -2093,17 +2093,17 @@ price max rover: {1=297075,2=325575,3=369075,4=310575,5=312825,6=355575,7=387825
 price max trash: {1=4163,2=4600,3=5267,4=4370,5=4405,6=5060,7=5555,8=6521,9=6555} | 0 | false
 price max trophy: {1=15023,2=16600,3=19007,4=15770,5=15895,6=18260,7=20045,8=23531,9=23655} | 0 | false
 price max tv: {1=14169,2=15518,3=17577,4=14808,5=14914,6=16938,7=18464,8=21446,9=21553} | 0.185625 | true
-order price max 0: 2000 | 10000
-order price max 1: 2000 | 10000
-order price max 12: 3520 | 17600
-order price max 30: 3520 | 17600
-order price max 70: 6000 | 30000
-order price max 150: 6000 | 30000
-order price max 400: 6000 | 30000
-order price max 900: 9360 | 46800
-order price max 2000: 9360 | 46800
-order price max 5000: 13560 | 67800
-order price max 9000: 13560 | 67800
+order price max 0: 2000 | 5000
+order price max 1: 2000 | 5000
+order price max 12: 3520 | 8800
+order price max 30: 3520 | 8800
+order price max 70: 6000 | 15000
+order price max 150: 6000 | 15000
+order price max 400: 6000 | 15000
+order price max 900: 9360 | 23400
+order price max 2000: 9360 | 23400
+order price max 5000: 13560 | 33900
+order price max 9000: 13560 | 33900
 dial max 1: 0.37 | 3.72 | 0.1776
 dial max 2: 0.691444 | 2.976 | 0.148
 dial max 3: 0.221688 | 2.356 | 0.1184

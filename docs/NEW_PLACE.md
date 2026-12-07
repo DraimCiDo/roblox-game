@@ -49,7 +49,7 @@ Use this only if the map in your test place differs from `assets/`.
 1. Play: no `[World] Lab model not found`, no red errors, `ReplicatedStorage.Remotes` exists, the `Мытьё полов` folder appears in Workspace.
 2. A sector is assigned on join and the spawn is inside it. Open the starter box, collect loot, sell an item at the storage, order the next container at the terminal.
 3. Mopping: the station is in the hall near the path to sector 02 (`Rules.Mop.StationOffset`); E takes the mop, F opens upgrades, the bucket rinses it.
-4. Perks (P), daily reward (G, after 15 minutes), settings (O), the two ranking terminals in the hall.
+4. Perks (P), daily rewards for play time (G), settings (O), the two ranking terminals in the hall.
 5. Test → Clients and Servers with 2 clients: separate sectors, other players' loot is hidden.
 6. Saves: published place with `UseCloudDataInStudio`, leave with a half-opened container, rejoin, compare balance, items and queue.
 7. Optional, no Studio: `./scripts/check.sh` (StyLua, Selene, Rojo build, four Lune tests).

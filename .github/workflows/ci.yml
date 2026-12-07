@@ -38,6 +38,7 @@ jobs:
           lune run tests/mop.luau
           lune run tests/saverecord.luau
           lune run tests/monetization.luau
+          lune run tests/daily.luau
 
       - name: Сохранить сборку
         uses: actions/upload-artifact@v7
