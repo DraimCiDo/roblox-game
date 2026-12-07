@@ -24,13 +24,15 @@ local light = Common.light
 
 local Cargo = {}
 
+local HAZARD = Color3.fromRGB(255, 205, 40)
+
 -- ============ Грузовой контейнер ============
 
 local CARGO_HINGE_X = 6.9
 local CARGO_FRONT = -7.8
 
 local function buildCargo(b: Build, openParts: { Part }): ()
-	local blue = if b.Variant then Color3.fromRGB(85, 108, 148) else Color3.fromRGB(59, 97, 130)
+	local blue = if b.Variant then Color3.fromRGB(112, 124, 206) else Color3.fromRGB(44, 132, 190)
 	add(
 		b,
 		"Пол контейнера",
@@ -94,6 +96,18 @@ local function buildCargo(b: Build, openParts: { Part }): ()
 			Enum.Material.Metal
 		)
 		join(b, `Door{side}`, rod)
+		-- Hazard stripes along the lower edge of each door leaf.
+		for stripe = 0, 5 do
+			local mark = add(
+				b,
+				"Полоса",
+				CFrame.new(3.45 * side - 2.75 + stripe * 1.1, 0.9, CARGO_FRONT - 0.2),
+				Vector3.new(0.55, 1.2, 0.08),
+				if stripe % 2 == 0 then HAZARD else STEEL,
+				Enum.Material.SmoothPlastic
+			)
+			join(b, `Door{side}`, mark)
+		end
 		for _, piece in b.Layout.Groups[`Door{side}`] do
 			hinge(b, piece, Vector3.new(CARGO_HINGE_X * side, 0, CARGO_FRONT), Vector3.yAxis, -1.75 * side)
 		end
@@ -111,6 +125,18 @@ local function buildCargo(b: Build, openParts: { Part }): ()
 		table.insert(openParts, lock)
 		b.Kit.Prompt(lock, Texts.cargoUnlock, b.Model.Name, b.Use, "open", tostring(if side == -1 then 1 else 2), nil)
 	end
+	for _, side in { -1, 1 } do
+		for z = -6.5, 6.5, 2.6 do
+			add(
+				b,
+				"Полоса",
+				CFrame.new(side * 7.05, 0.55, z),
+				Vector3.new(0.08, 0.7, 1.3),
+				if (z + 6.5) % 5.2 < 2.6 then HAZARD else STEEL,
+				Enum.Material.SmoothPlastic
+			)
+		end
+	end
 	local handle = add(
 		b,
 		"Открыть створки",
@@ -126,7 +152,8 @@ end
 local function cargoUnlock(ctx: Ctx, lock: Part, side: number, instant: boolean): ()
 	if not instant then
 		launch(ctx.Model, lock, Vector3.new(side * 6, 8, -14))
-		sparks(ctx.Model, lock.CFrame, 14, AMBER, 16)
+		sparks(ctx.Model, lock.CFrame, 20, AMBER, 18)
+		sparks(ctx.Model, lock.CFrame, 8, Color3.fromRGB(190, 200, 210), 8, 2)
 		Audio.at(lock, "latch")
 	end
 	lock.Transparency = 1
@@ -160,13 +187,14 @@ local function cargoOpen(ctx: Ctx, handle: Part, instant: boolean): ()
 		if ctx.Model:GetAttribute("Releasing") then
 			return
 		end
-		swingAll(ctx, doors, if instant then 0 else 1.15, Enum.EasingStyle.Sine)
+		swingAll(ctx, doors, if instant then 0 else 1.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		local glow = layout.Named.Roof:FindFirstChildWhichIsA("PointLight")
 		if glow then
 			glow.Brightness = 2
 		end
 		if not instant then
-			sparks(ctx.Model, ctx.Base * CFrame.new(0, 3.4, CARGO_FRONT - 0.5), 24, ICE, 20, 8)
+			sparks(ctx.Model, ctx.Base * CFrame.new(0, 3.4, CARGO_FRONT - 0.5), 30, ICE, 22, 8)
+			sparks(ctx.Model, ctx.Base * CFrame.new(0, 0.5, CARGO_FRONT - 1), 30, Color3.fromRGB(190, 200, 210), 12, 2)
 			Audio.at(ctx.Model, "scrape")
 		end
 	end
