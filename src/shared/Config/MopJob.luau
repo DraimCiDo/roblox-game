@@ -31,14 +31,14 @@ local MopJob = {}
 -- Reward of a spot at laboratory level 1: Base, +Bonus every StreakStep spots of one shift, up to Max.
 -- It is multiplied by order price / ReferencePrice, so the job keeps its weight at higher levels.
 MopJob.Reward = {
-	Base = 10,
-	Bonus = 5,
+	Base = 40,
+	Bonus = 20,
 	StreakStep = 5,
-	Max = 30,
+	Max = 120,
 	ReferencePrice = 2500,
 	-- After earning HourCap order prices within an hour-long window, rewards are multiplied by CapFactor.
 	-- The window starts with the first reward and is saved with the player, so rejoining does not reset it.
-	HourCap = 3,
+	HourCap = 4,
 	CapFactor = 0.1,
 	WindowSeconds = 3600,
 }
