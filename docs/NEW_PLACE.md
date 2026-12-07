@@ -6,6 +6,8 @@ The server creates the rest at start-up: `ReplicatedStorage.Remotes`, the moppin
 
 Not verified in Studio: the steps follow the repository and its docs.
 
+For hand-made maps, containers and item models see `docs/NEW_PLACE_MODELS.md`: it lists what the code reads and what it does not.
+
 ## Tools
 
 Versions are pinned in `rokit.toml`: Rojo 7.7.1 (the Studio plugin must be the same version), Lune 0.11.1, StyLua 2.1.0, Selene 0.28.0. There are no Wally packages. Install with `rokit install`, then `rojo plugin install` (see `docs/SETUP.md`). `rojo serve` listens on port 34872. If `rojo plugin install` cannot find the Studio plugins folder (for example under Wine/Vinegar), install the plugin by hand and check its version.
