@@ -297,6 +297,31 @@ local function pick(container: Containers.Container, variant: boolean, rarity: n
 	error("Empty loot table")
 end
 
+-- Whether the container still gets the beginner protection (see Balance.StartProtection).
+function Economy.protected(data: Types.PlayerData): boolean
+	return data.Opened < Balance.StartProtection.Opens
+end
+
+local function rollItems(order: Types.Order, data: Types.PlayerData, count: number): { Types.Item }
+	local items = {}
+	for _ = 1, count do
+		table.insert(items, {
+			Id = HttpService:GenerateGUID(false),
+			Kind = pick(Containers[order.Kind], order.Variant, data.Perks.rarity or 0),
+			Quality = quality(data.Perks),
+		})
+	end
+	return items
+end
+
+local function totalPrice(data: Types.PlayerData, items: { Types.Item }): number
+	local sum = 0
+	for _, item in items do
+		sum += Economy.price(data, item)
+	end
+	return sum
+end
+
 function Economy.open(order: Types.Order, data: Types.PlayerData): ()
 	local container = Containers[order.Kind]
 	local count = random:NextInteger(container.Min, container.Max)
@@ -306,7 +331,23 @@ function Economy.open(order: Types.Order, data: Types.PlayerData): ()
 	if order.Variant then
 		count += E.VariantLootStep * (data.Perks.variantLoot or 0)
 	end
-	for index = 1, count do
+	local items = rollItems(order, data, count)
+	if Economy.protected(data) then
+		-- A beginner never loses on a container: a result below the order price is rerolled, the best attempt is kept.
+		local price = Economy.orderPrice(data)
+		local best = totalPrice(data, items)
+		for _ = 1, Balance.StartProtection.Rerolls do
+			if best >= price then
+				break
+			end
+			local retry = rollItems(order, data, count)
+			local value = totalPrice(data, retry)
+			if value > best then
+				items, best = retry, value
+			end
+		end
+	end
+	for index, item in items do
 		local x, z
 		if order.Kind == "cargo" then
 			x, z = if index % 2 == 1 then -3.8 else 3.8, if index <= 2 then 3.1 else -3.6
@@ -315,15 +356,7 @@ function Economy.open(order: Types.Order, data: Types.PlayerData): ()
 			local radius = random:NextNumber(5.2, 6.8)
 			x, z = math.cos(angle) * radius, math.sin(angle) * radius
 		end
-		table.insert(order.Loot, {
-			Item = {
-				Id = HttpService:GenerateGUID(false),
-				Kind = pick(container, order.Variant, data.Perks.rarity or 0),
-				Quality = quality(data.Perks),
-			},
-			X = x,
-			Z = z,
-		})
+		table.insert(order.Loot, { Item = item, X = x, Z = z })
 	end
 	order.Stage = "open"
 end
