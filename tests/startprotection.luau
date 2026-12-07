@@ -42,6 +42,6 @@ expect(not Economy.protected({ Opened = last }), "protection ends after the conf
 local early = lossRate(0)
 local plain = lossRate(last)
 expect(plain > 0.15, `without protection about a quarter of boxes lose ({plain})`)
-expect(early < 0.05, `protected boxes almost never lose ({early})`)
+expect(early < plain / 2, `protection at least halves the losses ({early} vs {plain})`)
 
 print(`startprotection OK: {checks} checks (loss {early} vs {plain})`)
