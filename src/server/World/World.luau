@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Containers = require(script.Parent.Parent.Visuals.Containers)
 local DropEffects = require(script.Parent.Parent.Visuals.DropEffects)
+local LootLanding = require(script.Parent.Parent.Visuals.LootLanding)
 local Sector = require(script.Parent.Sector)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -31,6 +32,7 @@ local boards = Boards.boards
 local rankingBoard = Boards.rankingBoard
 local makeItem = Items.makeItem
 local addGlow = Items.addGlow
+local glowTier = Items.glowTier
 local GATE_MOVE_TIME = Delivery.GATE_MOVE_TIME
 local DISPOSAL_TRAVEL_TIME = Delivery.DISPOSAL_TRAVEL_TIME
 local CONTAINER_PIVOT_HEIGHT = Delivery.CONTAINER_PIVOT_HEIGHT
@@ -540,6 +542,8 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 				task.delay(lead + 0.65, function()
 					if prop.Parent then
 						prop:SetAttribute("Settled", true)
+						local tier, color = glowTier(item.Quality)
+						LootLanding.play(target, tier, color)
 					end
 				end)
 			else
