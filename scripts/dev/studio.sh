@@ -17,6 +17,7 @@ case "${1:-status}" in
     studio_running || { echo "studio not running"; exit 0; }
     echo "Closing Studio discards unsaved work in the open place."
     confirm "Save your work first. Stop Studio now?" || { echo "aborted"; exit 1; }
-    vinegar kill ;;
+    # `vinegar <word>` starts Studio with <word> as an argument, so do not use `vinegar kill`.
+    pkill -TERM -f '/RobloxStudioBeta\.exe'; echo "sent SIGTERM to Studio" ;;
   *) echo "usage: $0 status|start [file]|stop" >&2; exit 64 ;;
 esac
