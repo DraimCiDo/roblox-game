@@ -69,9 +69,7 @@ function Containers.dissolve(model: Model, duration: number): ()
 		if child:IsA("BasePart") then
 			child.CanCollide = false
 			table.insert(pieces, child)
-		elseif child:IsA("SurfaceGui") then
-			child.Enabled = false
-		elseif child:IsA("ParticleEmitter") then
+		elseif child:IsA("SurfaceGui") or child:IsA("ParticleEmitter") then
 			child.Enabled = false
 		elseif child:IsA("PointLight") then
 			TweenService:Create(child, TweenInfo.new(duration * 0.6), { Brightness = 0 }):Play()
