@@ -20,6 +20,9 @@ local shards = Common.shards
 local add = Common.add
 local join = Common.join
 local hinge = Common.hinge
+local skin = Common.skin
+local outerFace = Common.outerFace
+local TEXTURES = Common.TEXTURES
 
 local Crate = {}
 
@@ -60,6 +63,12 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 			)
 			hinge(b, piece, pivot, axis, angle)
 			join(b, "Walls", piece)
+			skin(
+				piece,
+				TEXTURES.wood,
+				{ outerFace(if alongZ then math.sign(x) else 0, if alongZ then 0 else math.sign(z)) },
+				3
+			)
 		end
 		-- Diagonal brace and corner nails, hinged together with the wall.
 		local nx = if alongZ then math.sign(x) else 0
@@ -145,6 +154,7 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 			WOOD[index % 3 + 1],
 			Enum.Material.WoodPlanks
 		)
+		skin(lid, TEXTURES.wood, { Enum.NormalId.Top }, 3)
 		join(b, "Lid", lid)
 	end
 	for _, z in { -1.9, 1.9 } do

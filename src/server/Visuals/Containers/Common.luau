@@ -107,9 +107,60 @@ local function swingAll(
 	end, done)
 end
 
+-- Image textures from the Creator Store (checked to load in game). They are applied as Texture instances on the
+-- visible faces of parts: MaterialVariant maps cannot be set from game scripts.
+local TEXTURES = {
+	kraft = "rbxassetid://13320224440",
+	wood = "rbxassetid://4608235913",
+	steel = "rbxassetid://111322569334929",
+	plate = "rbxassetid://9998731776",
+	cargo = "rbxassetid://15272722866",
+	stone = "rbxassetid://132843318255638",
+}
+
+-- Tiles `texture` over `faces` of a block part; `tint` multiplies the image colour.
+local function skin(piece: Part, texture: string, faces: { Enum.NormalId }, studs: number, tint: Color3?): ()
+	for _, face in faces do
+		local layer = Instance.new("Texture")
+		layer.Name = "Текстура"
+		layer.Texture = texture
+		layer.Face = face
+		layer.StudsPerTileU = studs
+		layer.StudsPerTileV = studs
+		layer.Color3 = tint or Color3.new(1, 1, 1)
+		layer.Parent = piece
+	end
+end
+
+-- Normal of the outer face of a wall whose outward direction is (nx, nz).
+local function outerFace(nx: number, nz: number): Enum.NormalId
+	if nx > 0 then
+		return Enum.NormalId.Right
+	elseif nx < 0 then
+		return Enum.NormalId.Left
+	elseif nz > 0 then
+		return Enum.NormalId.Back
+	end
+	return Enum.NormalId.Front
+end
+
+-- Fades the textures of a part together with the part itself.
+local function fadeSkin(piece: BasePart, duration: number): ()
+	for _, layer in piece:GetChildren() do
+		if layer:IsA("Texture") then
+			if duration <= 0 then
+				layer.Transparency = 1
+			else
+				TweenService:Create(layer, TweenInfo.new(duration), { Transparency = 1 }):Play()
+			end
+		end
+	end
+end
+
 local function fade(parts: { Part }, duration: number): ()
 	for _, piece in parts do
 		piece.CanCollide = false
+		fadeSkin(piece, duration)
 		if duration <= 0 then
 			piece.Transparency = 1
 		else
@@ -276,6 +327,10 @@ local function light(owner: Part, color: Color3, range: number): PointLight
 	return result
 end
 
+Common.TEXTURES = TEXTURES
+Common.skin = skin
+Common.outerFace = outerFace
+Common.fadeSkin = fadeSkin
 Common.bits = bits
 Common.ICE = ICE
 Common.INK = INK
