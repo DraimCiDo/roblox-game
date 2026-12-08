@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Audio = require(script.Parent.Parent.Parent.Network.Audio)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
+local Assets = require(script.Parent.Assets)
 local Common = require(script.Parent.Common)
 type Build = Common.Build
 type Ctx = Common.Ctx
@@ -45,7 +46,75 @@ local function picture(piece: Part, face: Enum.NormalId, tint: Color3): ()
 	decal.Parent = piece
 end
 
+-- Four breakable clamps over the crate faces: each is a prompt part plus a lock plate that flies off.
+local function addClamps(b: Build, openParts: { Part }, w: number, h: number, f: number, color: Color3?): ()
+	local metal = color or if b.Variant then ICE else IRON
+	local spots = { { -1.5, -1 }, { 1.5, -1 }, { -1.5, 1 }, { 1.5, 1 } }
+	for index, spot in spots do
+		local z = spot[2] * (w / 2 + 0.06)
+		local band = add(
+			b,
+			"Крепление",
+			CFrame.new(spot[1], f + h / 2, z),
+			Vector3.new(0.5, h - 0.5, 0.1),
+			metal,
+			Enum.Material.Metal
+		)
+		table.insert(openParts, band)
+		local plate = add(
+			b,
+			"Замок",
+			CFrame.new(spot[1], f + h * 0.62, z + spot[2] * 0.05),
+			Vector3.new(0.8, 0.55, 0.16),
+			AMBER,
+			Enum.Material.Metal
+		)
+		join(b, `Lock{index}`, plate)
+		local interaction = b.Kit.Prompt(band, Texts.crateBreak, b.Model.Name, b.Use, "open", tostring(index), 7)
+		-- One key for every clamp: with default exclusivity only the nearest prompt is shown, and a second key could show a prompt whose key did nothing.
+		interaction.KeyboardKeyCode = Enum.KeyCode.E
+		interaction.GamepadKeyCode = Enum.KeyCode.ButtonX
+	end
+end
+
+-- Builds the crate from the free store model (four meshes: planks, frame, corner brackets, inside). It has no
+-- separate lid, so the clamps rattle the whole crate and the final break scatters it. Returns false while the
+-- model is not loaded.
+local STORE_SCALE = 1.7
+
+local function buildStoreCrate(b: Build, openParts: { Part }): boolean
+	local scale = STORE_SCALE
+	local f = CRATE_FLOOR
+	local size = 3.05 * scale
+	local parts = Assets.place(b, "crate", {
+		Center = Vector3.new(0, f + size / 2, 0),
+		Scale = scale,
+	})
+	if not parts then
+		return false
+	end
+	local planks = if b.Variant then ICE:Lerp(Color3.new(1, 1, 1), 0.4) else Color3.fromRGB(236, 164, 98)
+	for _, piece in parts do
+		if piece.Name == "Main" then
+			piece.Color = planks
+		elseif piece.Name == "Metal" then
+			piece.Color = Color3.fromRGB(56, 132, 232)
+		elseif piece.Name == "Borders" then
+			piece.Color = Color3.fromRGB(190, 108, 52)
+		end
+		join(b, "Solid", piece :: any)
+		b.Kit.Click(piece :: any, b.Use)
+	end
+	b.Layout.Groups.Lid = {}
+	b.Layout.Groups.Posts = {}
+	addClamps(b, openParts, size, size, f, Color3.fromRGB(56, 132, 232))
+	return true
+end
+
 local function buildCrate(b: Build, openParts: { Part }): ()
+	if buildStoreCrate(b, openParts) then
+		return
+	end
 	local w, h, f = CRATE_WIDTH, CRATE_HEIGHT, CRATE_FLOOR
 	add(b, "Корпус", CFrame.new(0, f / 2, 0), Vector3.new(w, f, w), WOOD_DARK, Enum.Material.WoodPlanks)
 
@@ -97,33 +166,7 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 	picture(lid, Enum.NormalId.Top, if b.Variant then ICE:Lerp(Color3.new(1, 1, 1), 0.5) else Color3.new(1, 1, 1))
 	join(b, "Lid", lid)
 
-	local metal = if b.Variant then ICE else IRON
-	local spots = { { -1.5, -1 }, { 1.5, -1 }, { -1.5, 1 }, { 1.5, 1 } }
-	for index, spot in spots do
-		local z = spot[2] * (w / 2 + 0.06)
-		local band = add(
-			b,
-			"Крепление",
-			CFrame.new(spot[1], f + h / 2, z),
-			Vector3.new(0.5, h - 0.5, 0.1),
-			metal,
-			Enum.Material.Metal
-		)
-		table.insert(openParts, band)
-		local plate = add(
-			b,
-			"Замок",
-			CFrame.new(spot[1], f + h * 0.62, z + spot[2] * 0.05),
-			Vector3.new(0.8, 0.55, 0.16),
-			AMBER,
-			Enum.Material.Metal
-		)
-		join(b, `Lock{index}`, plate)
-		local interaction = b.Kit.Prompt(band, Texts.crateBreak, b.Model.Name, b.Use, "open", tostring(index), 7)
-		-- One key for every clamp: with default exclusivity only the nearest prompt is shown, and a second key could show a prompt whose key did nothing.
-		interaction.KeyboardKeyCode = Enum.KeyCode.E
-		interaction.GamepadKeyCode = Enum.KeyCode.ButtonX
-	end
+	addClamps(b, openParts, w, h, f)
 end
 
 local function crateBreak(ctx: Ctx, band: Part, index: number, broken: number, instant: boolean): ()
@@ -146,6 +189,17 @@ local function crateBreak(ctx: Ctx, band: Part, index: number, broken: number, i
 	band.CanCollide = false
 	lock.Transparency = 1
 	lock.CanCollide = false
+	local solid = ctx.Layout.Groups.Solid
+	if solid then
+		-- A one-piece crate has no lid to lift: it rattles instead.
+		drive(ctx.Model, if instant then 0 else 0.3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, function(alpha)
+			local shake = math.sin(alpha * 36) * 0.1 * (1 - alpha)
+			for _, piece in solid do
+				piece.CFrame = ctx.Base * CFrame.new(shake, 0, 0) * ctx.Layout.Rest[piece]
+			end
+		end)
+		return
+	end
 	-- Крышка приподнимается всё сильнее по мере ослабления креплений.
 	local lift = 0.1 * broken
 	drive(ctx.Model, if instant then 0 else 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, function(alpha)
@@ -161,6 +215,17 @@ end
 
 local function crateCollapse(ctx: Ctx, instant: boolean): ()
 	local layout = ctx.Layout
+	local solid = layout.Groups.Solid
+	if solid then
+		if not instant then
+			Audio.at(ctx.Model, "woodCrash")
+			sparks(ctx.Model, ctx.Base * CFrame.new(0, CRATE_HEIGHT, 0), 30, WOOD[2], 28)
+			sparks(ctx.Model, ctx.Base * CFrame.new(0, 1.5, 0), 16, Color3.fromRGB(210, 190, 160), 16, 6)
+			shards(ctx.Model, solid[1], 14, 18)
+		end
+		fade(solid, if instant then 0 else 0.5)
+		return
+	end
 	if not instant then
 		for _, piece in layout.Groups.Lid do
 			launch(ctx.Model, piece, Vector3.new(rand(-9, 9), rand(16, 26), rand(-9, 9)))

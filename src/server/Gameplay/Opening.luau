@@ -30,7 +30,7 @@ function Opening.open(
 		return false, false
 	end
 	local kind = order.Kind
-	local targetPart: Part?
+	local targetPart: BasePart?
 	if kind == "crate" then
 		local index = Plots.member(argument, 4)
 		targetPart = if index then plot.OpenParts[index] else nil
@@ -41,7 +41,7 @@ function Opening.open(
 		targetPart = plot.OpenParts[3]
 	else
 		local body = plot.Active:FindFirstChild("Корпус")
-		targetPart = if body and body:IsA("Part") then body else nil
+		targetPart = if body and body:IsA("BasePart") then body else nil
 	end
 	if
 		not targetPart

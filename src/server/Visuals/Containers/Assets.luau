@@ -5,10 +5,29 @@
 local AssetService = game:GetService("AssetService")
 local Workspace = game:GetService("Workspace")
 
+local Common = require(script.Parent.Common)
+type Build = Common.Build
+
 local ATTEMPTS = 3
 
+-- Free store models by different creators: cardboard box (Error_Code), crate (Criticallc), safe (Ken1602),
+-- cargo container pack (Spacielle), pirate chest (Ramonzinhu).
 local IDS: { [string]: number } = {
-	safe = 8999993265,
+	box = 106949355294663,
+	crate = 15225053029,
+	safe = 5120639836,
+	cargo = 13502495829,
+	secret = 138159578578190,
+}
+
+export type PlaceOptions = {
+	Center: Vector3,
+	Rotation: CFrame?,
+	Scale: number,
+	-- Frame the model is measured from; the bounding box centre by default.
+	Reference: ((Model) -> CFrame)?,
+	-- Parts for which this returns false are left out.
+	Keep: ((BasePart) -> boolean)?,
 }
 
 local Assets = {}
@@ -51,6 +70,46 @@ end
 function Assets.clone(name: string): Model?
 	local template = templates[name]
 	return if template then template:Clone() else nil
+end
+
+-- Moves the parts of a loaded model into the container: scaled around the reference frame, turned by Rotation and
+-- centred at Center. Every part becomes anchored and gets its rest frame in the layout. Returns the parts, or nil
+-- while the model is not loaded (the caller then builds the container from its own parts).
+function Assets.place(b: Build, name: string, options: PlaceOptions): { BasePart }?
+	local loaded = Assets.clone(name)
+	if not loaded then
+		return nil
+	end
+	local reference = if options.Reference then options.Reference(loaded) else (loaded:GetBoundingBox())
+	local rotation = options.Rotation or CFrame.identity
+	local scale = options.Scale
+	local candidates: { BasePart } = {}
+	for _, object in loaded:GetDescendants() do
+		if object:IsA("BasePart") then
+			table.insert(candidates, object)
+		end
+	end
+	local placed: { BasePart } = {}
+	for _, piece in candidates do
+		if options.Keep and not options.Keep(piece) then
+			continue
+		end
+		local relative = reference:ToObjectSpace(piece.CFrame)
+		local frame = CFrame.new(options.Center) * rotation * (relative.Rotation + relative.Position * scale)
+		if not piece:IsA("PartOperation") then
+			piece.Size = piece.Size * scale
+		end
+		piece.CFrame = frame
+		piece.Anchored = true
+		piece.CanQuery = true
+		piece.Parent = b.Model
+		b.Layout.Rest[piece :: any] = frame
+		table.insert(placed, piece)
+	end
+	loaded:Destroy()
+	-- Store models keep their own look: the generic texture pass is skipped for this container.
+	b.Model:SetAttribute("Store", true)
+	return placed
 end
 
 return Assets

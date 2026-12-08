@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent.Parent.Parent.Network.Audio)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
+local Assets = require(script.Parent.Assets)
 local Common = require(script.Parent.Common)
 type Build = Common.Build
 type Ctx = Common.Ctx
@@ -49,7 +50,90 @@ local SECRET_PROMPTS = {
 	Texts.secretCharge4,
 }
 
+-- The charging core: a glowing orb with two rings above the container.
+local function addCore(b: Build, openParts: { Part }, orbY: number): ()
+	local orb = add(b, "Заряд", CFrame.new(0, orbY, 0), Vector3.one * 1.3, VIOLET, Enum.Material.Neon)
+	orb.Shape = Enum.PartType.Ball
+	orb.CanCollide = false
+	table.insert(openParts, orb)
+	local glow = light(orb, VIOLET, 14)
+	glow.Brightness = 0.5
+	b.Layout.Named.Orb = orb
+	b.Kit.Click(orb, b.Use)
+	for index, tilt in { CFrame.Angles(0.5, 0, 0.2), CFrame.Angles(-0.4, 0, -0.5) } do
+		local ring =
+			addCylinder(b, "Кольцо", Vector3.zero, "y", 0.08, 2.8 + index * 0.5, VIOLET, Enum.Material.Neon)
+		local frame = CFrame.new(0, orbY, 0) * tilt * CFrame.Angles(0, 0, math.pi / 2)
+		ring.CFrame = frame
+		b.Layout.Rest[ring] = frame
+		ring.Transparency = 0.65
+		ring.CanCollide = false
+		join(b, "Rings", ring)
+	end
+end
+
+-- Builds the case from the free store model (a pirate chest: gold trim, wood, lock). It is one mesh per part with
+-- no separate lid, so the charge shows on the core above it and the final burst scatters the whole chest.
+-- Returns false while the model is not loaded.
+local STORE_SCALE = 0.0158
+local STORE_WOOD = Color3.fromRGB(176, 112, 70)
+
+local function buildStoreSecret(b: Build, openParts: { Part }): boolean
+	local f = SECRET_FLOOR
+	local scale = STORE_SCALE
+	-- Original size 212 x 261 x 329; the lock faces -X, ours faces -Z, so it is turned a quarter turn.
+	local height = 261 * scale
+	local parts = Assets.place(b, "secret", {
+		Center = Vector3.new(0, f + height / 2, 0),
+		Rotation = CFrame.Angles(0, -math.pi / 2, 0),
+		Scale = scale,
+	})
+	if not parts or #parts == 0 then
+		return false
+	end
+	local trim: BasePart? = nil
+	for _, piece in parts do
+		if not trim or piece.Size.Magnitude > trim.Size.Magnitude then
+			trim = piece
+		end
+		if piece.Color.R < 0.45 and piece.Color.G < 0.3 then
+			piece.Color = STORE_WOOD
+		end
+		join(b, "Shell", piece :: any)
+		b.Kit.Click(piece :: any, b.Use)
+	end
+	if not trim then
+		for _, piece in parts do
+			piece:Destroy()
+		end
+		b.Model:SetAttribute("Store", nil)
+		return false
+	end
+	-- Opening finds the case by this name.
+	trim.Name = "Корпус"
+	b.Layout.Named.Body = trim :: any
+	b.Layout.Groups.Walls = {}
+	b.Layout.Groups.Seams = {}
+	-- The flying piece at the final burst: a gold block standing in for the lock.
+	local lid = add(
+		b,
+		"Крышка",
+		CFrame.new(0, f + height + 0.1, 0),
+		Vector3.new(1.2, 0.3, 1.2),
+		Color3.fromRGB(255, 176, 0),
+		Enum.Material.Metal
+	)
+	lid.Transparency = 1
+	b.Layout.Named.Lid = lid
+	addCore(b, openParts, f + height + 1.9)
+	b.Kit.Prompt(trim, SECRET_PROMPTS[1], b.Model.Name, b.Use, "open", nil, 10)
+	return true
+end
+
 local function buildSecret(b: Build, openParts: { Part }): ()
+	if buildStoreSecret(b, openParts) then
+		return
+	end
 	local w, h, f = SECRET_WIDTH, SECRET_HEIGHT, SECRET_FLOOR
 	local body = add(b, "Корпус", CFrame.new(0, f / 2, 0), Vector3.new(w, f, w), OBSIDIAN, Enum.Material.Slate)
 	b.Layout.Named.Body = body
@@ -146,24 +230,7 @@ local function buildSecret(b: Build, openParts: { Part }): ()
 		join(b, "Shell", band)
 	end
 
-	local orb = add(b, "Заряд", CFrame.new(0, f + h + 1.7, 0), Vector3.one * 1.3, VIOLET, Enum.Material.Neon)
-	orb.Shape = Enum.PartType.Ball
-	orb.CanCollide = false
-	table.insert(openParts, orb)
-	local glow = light(orb, VIOLET, 14)
-	glow.Brightness = 0.5
-	b.Layout.Named.Orb = orb
-	b.Kit.Click(orb, b.Use)
-	for index, tilt in { CFrame.Angles(0.5, 0, 0.2), CFrame.Angles(-0.4, 0, -0.5) } do
-		local ring =
-			addCylinder(b, "Кольцо", Vector3.zero, "y", 0.08, 2.8 + index * 0.5, VIOLET_HOT, Enum.Material.Neon)
-		local frame = CFrame.new(0, f + h + 1.7, 0) * tilt * CFrame.Angles(0, 0, math.pi / 2)
-		ring.CFrame = frame
-		b.Layout.Rest[ring] = frame
-		ring.Transparency = 0.65
-		ring.CanCollide = false
-		join(b, "Rings", ring)
-	end
+	addCore(b, openParts, f + h + 1.7)
 	b.Kit.Prompt(body, SECRET_PROMPTS[1], b.Model.Name, b.Use, "open", nil, 10)
 end
 

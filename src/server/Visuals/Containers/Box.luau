@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Audio = require(script.Parent.Parent.Parent.Network.Audio)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
+local Assets = require(script.Parent.Assets)
 local Common = require(script.Parent.Common)
 type Build = Common.Build
 type Ctx = Common.Ctx
@@ -51,7 +52,88 @@ local BOX_PROMPTS = {
 	Texts.boxUnfold,
 }
 
+-- Builds the box from the free store model: a pixel-cardboard box with two lid flaps and four loose walls, so the
+-- opening steps work as before (tape, left flap, right flap, walls unfold). Returns false while it is not loaded.
+local STORE_SCALE = 1.15
+-- Measured on the model (studs, bounding box centre; the model faces -Z like ours).
+local STORE_FLAP_X = 1.79
+local STORE_FLAP_Y = 1.41
+local STORE_WALL_X = 1.9
+local STORE_WALL_Z = 2.37
+
+local function buildStoreBox(b: Build): boolean
+	local scale = STORE_SCALE
+	local f = BOX_FLOOR
+	local center = Vector3.new(0, f + 1.425 * scale, 0)
+	local parts = Assets.place(b, "box", {
+		Center = center,
+		Scale = scale,
+		Keep = function(piece: BasePart): boolean
+			return piece.Name ~= "Main"
+		end,
+	})
+	if not parts then
+		return false
+	end
+	-- Invisible floor plate: it carries the prompt and the light and is the box's "Корпус" for the opening check.
+	local body = add(
+		b,
+		"Корпус",
+		CFrame.new(0, f / 2, 0),
+		Vector3.new(4.8 * scale, f, 5.1 * scale),
+		KRAFT_DARK,
+		Enum.Material.Fabric
+	)
+	body.Transparency = 1
+	b.Layout.Named.Body = body
+	light(body, Color3.fromRGB(255, 214, 150), 14)
+	local floorY = center.Y - 1.425 * scale
+	local topY = center.Y + STORE_FLAP_Y * scale
+	for _, piece in parts do
+		local name = piece.Name
+		local rest = piece :: any
+		if name == "Right" or name == "Left" then
+			local side = if name == "Right" then 1 else -1
+			hinge(b, rest, Vector3.new(side * STORE_FLAP_X * scale, topY, 0), Vector3.zAxis, -side * 2)
+			join(b, "Flaps", rest)
+			join(b, if side == -1 then "FlapsLeft" else "FlapsRight", rest)
+			b.Layout.Named[if side == -1 then "FlapLeft" else "FlapRight"] = rest
+		elseif name == "Right Side" then
+			hinge(b, rest, Vector3.new(STORE_WALL_X * scale, floorY, 0), Vector3.zAxis, -math.pi / 2)
+			join(b, "Walls", rest)
+		elseif name == "Left SideSide" then
+			hinge(b, rest, Vector3.new(-STORE_WALL_X * scale, floorY, 0), Vector3.zAxis, math.pi / 2)
+			join(b, "Walls", rest)
+		elseif name == "Back Side" then
+			hinge(b, rest, Vector3.new(0, floorY, STORE_WALL_Z * scale), Vector3.xAxis, math.pi / 2)
+			join(b, "Walls", rest)
+		elseif name == "Front Side" then
+			hinge(b, rest, Vector3.new(0, floorY, -STORE_WALL_Z * scale), Vector3.xAxis, -math.pi / 2)
+			join(b, "Walls", rest)
+			b.Layout.Named.Front = rest
+		end
+		b.Kit.Click(rest, b.Use)
+	end
+	-- The model has no tape: a strip across the flaps is the first thing to pull off.
+	local tapeColor = if b.Variant then ICE else TAPE
+	local strip = add(
+		b,
+		"Лента",
+		CFrame.new(0, topY + 0.04, 0),
+		Vector3.new(0.7, 0.05, 4.5 * scale),
+		tapeColor,
+		Enum.Material.SmoothPlastic
+	)
+	b.Layout.Named.Tape = strip
+	join(b, "Tape", strip)
+	b.Kit.Prompt(body, Texts.boxTape, b.Model.Name, b.Use, "open", nil, 10)
+	return true
+end
+
 local function buildBox(b: Build): ()
+	if buildStoreBox(b) then
+		return
+	end
 	local w, h, f = BOX_WIDTH, BOX_HEIGHT, BOX_FLOOR
 	local body = add(b, "Корпус", CFrame.new(0, f / 2, 0), Vector3.new(w, f, w), KRAFT_DARK, Enum.Material.Fabric)
 	b.Layout.Named.Body = body
