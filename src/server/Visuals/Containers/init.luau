@@ -19,6 +19,7 @@ local bits = Common.bits
 local rng = Common.rng
 local sparks = Common.sparks
 local fadeSkin = Common.fadeSkin
+local skinAll = Common.skinAll
 local buildBox = Box.buildBox
 local boxStep = Box.boxStep
 local buildCrate = Crate.buildCrate
@@ -55,6 +56,7 @@ function Containers.build(order: Types.Order, use: Use, kit: Kit): (Model, { Par
 	else
 		buildSecret(b, openParts)
 	end
+	skinAll(model, order.Kind)
 	Layouts[model] = layout
 	model.WorldPivot = CFrame.new()
 	return model, openParts

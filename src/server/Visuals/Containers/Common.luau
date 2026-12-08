@@ -144,6 +144,87 @@ local function outerFace(nx: number, nz: number): Enum.NormalId
 	return Enum.NormalId.Front
 end
 
+-- Parts that never get a texture: glowing, animated by transparency, tiny or purely decorative.
+local SKIN_SKIP = {
+	["Лента"] = true,
+	["Индикатор"] = true,
+	["Заряд"] = true,
+	["Метка ручки"] = true,
+	["Руна"] = true,
+	["Кристалл"] = true,
+	["Шов"] = true,
+	["Полоса"] = true,
+	["Проём"] = true,
+	["Ручка"] = true,
+	["Кольцо"] = true,
+	["Крепление"] = true,
+	["Замок"] = true,
+	["Фиксатор"] = true,
+	["Открыть створки"] = true,
+}
+local SKIN_KIND: { [string]: { Main: string, Studs: number } } = {
+	box = { Main = TEXTURES.kraft, Studs = 2.5 },
+	crate = { Main = TEXTURES.wood, Studs = 3 },
+	safe = { Main = TEXTURES.steel, Studs = 3 },
+	cargo = { Main = TEXTURES.cargo, Studs = 4 },
+	secret = { Main = TEXTURES.stone, Studs = 3 },
+}
+local FACES = {
+	Enum.NormalId.Top,
+	Enum.NormalId.Bottom,
+	Enum.NormalId.Front,
+	Enum.NormalId.Back,
+	Enum.NormalId.Left,
+	Enum.NormalId.Right,
+}
+local MIN_FACE_AREA = 0.4
+
+-- Covers every remaining visible face of every block part of a finished container with the kind's texture,
+-- tinted by the part's own colour, so no frame, rib or corner is left as a flat colour.
+local function skinAll(model: Model, kind: string): ()
+	local settings = SKIN_KIND[kind]
+	if not settings then
+		return
+	end
+	for _, piece in model:GetDescendants() do
+		if
+			not piece:IsA("Part")
+			or piece.Shape ~= Enum.PartType.Block
+			or SKIN_SKIP[piece.Name]
+			or piece.Transparency > 0.05
+			or piece.Material == Enum.Material.Neon
+			or piece.Material == Enum.Material.Glass
+			or piece:FindFirstChildWhichIsA("SurfaceGui")
+		then
+			continue
+		end
+		local done: { [Enum.NormalId]: boolean } = {}
+		for _, layer in piece:GetChildren() do
+			if layer:IsA("Texture") then
+				done[layer.Face] = true
+			end
+		end
+		local size = piece.Size
+		local texture = settings.Main
+		-- Metal parts that are not blue (ribs, bands, frames) use the steel sheet in the cargo container.
+		if kind == "cargo" and piece.Color.B <= piece.Color.R then
+			texture = TEXTURES.steel
+		elseif kind == "crate" and piece.Material == Enum.Material.Metal then
+			texture = TEXTURES.steel
+		end
+		local tint = piece.Color:Lerp(Color3.new(1, 1, 1), 0.45)
+		for _, face in FACES do
+			local across = if face == Enum.NormalId.Top or face == Enum.NormalId.Bottom
+				then size.X * size.Z
+				elseif face == Enum.NormalId.Front or face == Enum.NormalId.Back then size.X * size.Y
+				else size.Y * size.Z
+			if not done[face] and across >= MIN_FACE_AREA then
+				skin(piece, texture, { face }, settings.Studs, tint)
+			end
+		end
+	end
+end
+
 -- Fades the textures of a part together with the part itself.
 local function fadeSkin(piece: BasePart, duration: number): ()
 	for _, layer in piece:GetChildren() do
@@ -329,6 +410,7 @@ end
 
 Common.TEXTURES = TEXTURES
 Common.skin = skin
+Common.skinAll = skinAll
 Common.outerFace = outerFace
 Common.fadeSkin = fadeSkin
 Common.bits = bits
