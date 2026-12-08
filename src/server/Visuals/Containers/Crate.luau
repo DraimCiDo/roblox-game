@@ -202,6 +202,8 @@ local function crateBreak(ctx: Ctx, band: Part, index: number, broken: number, i
 	local action = band:FindFirstChildWhichIsA("ProximityPrompt")
 	if action then
 		action.Enabled = false
+		-- World.Sync re-enables prompts on every progress change; a broken clamp must stay off.
+		action:SetAttribute("Spent", true)
 	end
 	if not instant then
 		local outward = if band.Position.Z > ctx.Base.Position.Z then 1 else -1

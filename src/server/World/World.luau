@@ -472,7 +472,7 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 		plot.VisualState = visual
 		for _, child in model:GetDescendants() do
 			if child:IsA("ProximityPrompt") then
-				child.Enabled = order.Stage == "sealed"
+				child.Enabled = order.Stage == "sealed" and child:GetAttribute("Spent") ~= true
 			elseif child:IsA("ClickDetector") then
 				child.MaxActivationDistance = if order.Stage == "sealed" then 10 else 0
 			end
