@@ -11,6 +11,7 @@ diff of `tests/snapshot.txt`: it lists exactly what changed in prices, odds and 
 | Distances, action rate limit, gallery interval, daily reward play time rules, mopping physics and anti-cheat limits | `src/server/Config/Rules.luau` |
 | Start coins, minimum order price, save retries, session lock and load wait times, DataStore names | `src/shared/Config/GameConfig.luau` |
 | Mopping job: reward, hourly cap, spot kinds, dirty mop, upgrades, milestones | `src/shared/Config/MopJob.luau` |
+| Pipe repair job: reward, leak kinds, puzzle tiers, upgrades, milestones (the hourly cap is shared with mopping) | `src/shared/Config/PipeJob.luau` |
 | Daily reward steps (seconds of play per step) | `src/shared/Config/DailyRewards.luau` |
 | Container names, laboratory levels, container odds | `src/shared/Config/Containers.luau` |
 | Item names, sizes, colors | `src/shared/Config/Items.luau` |

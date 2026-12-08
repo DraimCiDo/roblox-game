@@ -376,6 +376,10 @@ local function toggle(player: Player): ()
 	if not character or not data or not root or not root:IsA("BasePart") then
 		return
 	end
+	if character:GetAttribute("Repairing") then
+		notify(player, Texts.mopBusyWrench)
+		return
+	end
 	local mop, head = MopLooks.equip(character)
 	if not mop or not head then
 		return

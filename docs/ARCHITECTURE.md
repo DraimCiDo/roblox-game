@@ -79,6 +79,7 @@ saves: renaming one is a data change.
 - `lune run tests/requires.luau`: every require resolves and every `Module.member` exists.
 - `lune run tests/perktree.luau`: visibility and layout of the perk tree.
 - `lune run tests/mop.luau`: mopping rewards, hourly cap, movement check, spot kinds, upgrades and milestones.
+- `lune run tests/pipes.luau`: pipe puzzle (solvable, deterministic, answer check), rewards, shared hourly cap, leak kinds, upgrades and milestones.
 - `lune run tests/monetization.luau`: Robux offer config and the effect of paid offers on prices and order slots.
 - `lune run tests/daily.luau`: playtime reward steps, day rollover, claiming and the v4 to v5 save migration.
 - `lune run tests/startprotection.luau`: beginner protection rerolls losing early containers.

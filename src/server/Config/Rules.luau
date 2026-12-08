@@ -48,4 +48,27 @@ return {
 		RinseRadius = 6,
 		ShopRange = 11,
 	},
+	-- Pipe repair job in the hall. Rewards, leak kinds and upgrades are in shared/Config/PipeJob.luau.
+	Pipes = {
+		StationOffset = Vector3.new(-26, 0, 8),
+		SpotMinRadius = 8,
+		SpotMaxRadius = 22,
+		-- The shift ends when the player is farther than this from the stand.
+		MaxDistance = 70,
+		WarnDistance = 55,
+		-- A leak can be opened from this distance; the answer is accepted from a bit farther.
+		UseRange = 11,
+		AnswerRange = 16,
+		ShopRange = 11,
+		-- An answer cannot come sooner than MinSeconds + TapSeconds per tap (minus the free hints).
+		MinSeconds = 1.5,
+		TapSeconds = 0.12,
+		-- Extra time after the rush limit that still counts, for network lag.
+		RushSlack = 2,
+		-- An unanswered puzzle is closed after this many seconds.
+		TaskSeconds = 180,
+		-- That many wrong answers within StrikeWindow seconds end the shift.
+		StrikeLimit = 3,
+		StrikeWindow = 60,
+	},
 }
