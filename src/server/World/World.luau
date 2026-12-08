@@ -283,15 +283,6 @@ function World.Near(player: Player, stationPart: BasePart, range: number): boole
 	return position ~= nil and (position - stationPart.Position).Magnitude <= range
 end
 
-function World.InPad(plot: Plot, player: Player): boolean
-	local position = World.Position(player)
-	if not position then
-		return false
-	end
-	local offset = plot.Pad:PointToObjectSpace(position)
-	return math.abs(offset.X) <= 9.5 and math.abs(offset.Z) <= 9.5 and offset.Y >= -2 and offset.Y <= 13
-end
-
 function World.RecoverFromShaft(player: Player, plots: { Plot }): ()
 	local position = World.Position(player)
 	local character = player.Character

@@ -30,7 +30,7 @@ return {
 	stageDelivery = "Контейнер в пути",
 	stageSealed = "Открыть контейнер",
 	stageOpen = "Соберите добычу",
-	stageClear = "Выйдите из зоны",
+	stageClear = "Контейнер исчезает",
 	padFree = "Площадка свободна",
 	lootLeft = "\nОсталось {remaining}",
 	storageCount = "Склад {count}/{capacity}",
