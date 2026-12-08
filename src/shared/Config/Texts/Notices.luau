@@ -59,7 +59,7 @@ return {
 	mopMarkerStubborn = "Въевшаяся грязь · {name}",
 	mopMarkerRush = "Срочно! · {name}",
 	mopReward = "+{reward} монет за уборку · пятно №{count}",
-	mopStarted = "Вы взяли швабру. Зайдите в метку и водите насадкой по грязи туда-обратно: от {reward} монет за пятно",
+	mopStarted = "Вы взяли швабру. Зайдите в метку и ходите по пятну туда-обратно: от {reward} монет за пятно",
 	mopStationObject = "Мытьё полов",
 	mopTake = "Взять швабру",
 	mopPut = "Поставить швабру",
