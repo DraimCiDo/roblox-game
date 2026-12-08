@@ -53,6 +53,8 @@ function Inventory.act(
 		return false
 	end
 	local item = data.Inventory[itemIndex]
+	-- A replaced collection find takes the freed slot instead of vanishing.
+	local swapped: Types.Item? = nil
 	if action == "sell" then
 		if not World.Near(player, plot.Stations.inventory, Rules.Range.Station) then
 			State.tell(player, Texts.goToStorageToSell)
@@ -72,6 +74,7 @@ function Inventory.act(
 		end
 		local previous = data.Collections[item.Kind]
 		data.Collections[item.Kind] = item
+		swapped = previous
 		State.tell(
 			player,
 			if previous
@@ -98,7 +101,11 @@ function Inventory.act(
 	else
 		return false
 	end
-	table.remove(data.Inventory, itemIndex)
+	if swapped then
+		data.Inventory[itemIndex] = swapped
+	else
+		table.remove(data.Inventory, itemIndex)
+	end
 	return true
 end
 
