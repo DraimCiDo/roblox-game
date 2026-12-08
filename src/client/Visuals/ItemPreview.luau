@@ -17,9 +17,17 @@ function ItemPreview.draw(parent: Instance, kind: string, ghost: boolean?): View
 	preview.LightDirection = Vector3.new(-1, -2, -1)
 	preview.Parent = parent
 
-	local model = Instance.new("Model")
-	model.Name = kind
-	ItemModels.build(kind, model, { Full = false })
+	-- Store model replicated by the server (ItemAssets); falls back to the built-in model until it has loaded.
+	local templates = ReplicatedStorage:FindFirstChild("ItemTemplates")
+	local template = templates and templates:FindFirstChild(kind)
+	local model: Model
+	if template and template:IsA("Model") then
+		model = template:Clone()
+	else
+		model = Instance.new("Model")
+		model.Name = kind
+		ItemModels.build(kind, model, { Full = false })
+	end
 	model.Parent = preview
 	if ghost then
 		for _, object in model:GetDescendants() do
