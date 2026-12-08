@@ -38,7 +38,7 @@ Use this only if the map in your test place differs from `assets/`.
 - Game Settings → Places → max players **6** (`MaxPlayers` in `GameConfig`; the map has six sectors).
 - Leave StreamingEnabled off; the client code is not written for streaming (not tested).
 - The kit meshes load by `rbxassetid` from `src/server/Config/Kit.luau`. The new experience must belong to the same account or group as those assets, otherwise `Decor` warns and meshes are missing. Sounds are public Roblox assets.
-- Optional Workspace attributes (Boolean, absent by default): `UseCloudDataInStudio` (real DataStore in Studio) and `UseStoreModels` (load item models from the Creator Store instead of the built-in ones).
+- Optional Workspace attributes (Boolean, absent by default): `UseCloudDataInStudio` (real DataStore in Studio) and `UseStoreModels` (on by default; set false to skip loading item models from the Creator Store; needs the experience setting Allow Loading Third Party Assets).
 - The game has no passes, badges or developer products yet, so nothing to recreate there. Team Create is not required.
 
 ## Saves

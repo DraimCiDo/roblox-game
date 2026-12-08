@@ -76,7 +76,8 @@ function Orders.tick(player: Player, session: State.Session, now: number): ()
 				session.ReleaseAt = nil
 				View.sync(player, session)
 			end
-		elseif World.Position(player) and not World.InPad(session.Plot, player) then
+		else
+			-- The empty container dissolves on its own; the player does not have to leave the pad.
 			session.ReleaseAt = now + World.Release(session.Plot)
 		end
 	end

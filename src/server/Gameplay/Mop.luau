@@ -175,16 +175,7 @@ end
 local function spawnSpot(player: Player, worker: Worker): ()
 	local kind = MopLogic.pickKind(rng:NextNumber(0, 100))
 	local caption = Format(MARKERS[kind.Key] or Texts.mopMarker, { name = player.DisplayName })
-	local spot = Dirt.spawn(folder, pickSpotCenter(), kind.Chunks, P.MarkerRadius, caption)
-	if kind.Tint then
-		for _, chunk in spot.Chunks do
-			for _, child in chunk.Model:GetDescendants() do
-				if child:IsA("BasePart") then
-					child.Color = kind.Tint
-				end
-			end
-		end
-	end
+	local spot = Dirt.spawn(folder, pickSpotCenter(), kind.Chunks, P.MarkerRadius, caption, kind.Tint)
 	worker.Spot = spot
 	worker.Kind = kind
 	worker.Deadline = if kind.Seconds then now() + kind.Seconds else nil

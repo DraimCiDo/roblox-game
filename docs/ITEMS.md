@@ -1,6 +1,6 @@
 # Предметы и референсы Creator Store
 
-Список взят из Notion (раздел «Весь список предметов»). Модели загружаются на сервере при старте через `InsertService:LoadAsset` (`server/World/ItemAssets.luau`): из них удаляются скрипты, звуки и соединения, размер приводится к размеру предмета. Если модель не загрузилась, используется встроенная процедурная. Готовые шаблоны видны в `ServerStorage.ItemTemplates` во время Play. Отключить загрузку: атрибут `Workspace.UseStoreModels = false`. Ключ — идентификатор в `src/shared/Config/Items.luau`.
+Список взят из Notion (раздел «Весь список предметов»). Модели загружаются на сервере при старте через `AssetService:LoadAssetAsync` (нужна настройка опыта «Allow Loading Third Party Assets» в Studio: Game Settings → Security) (`server/World/ItemAssets.luau`): из них удаляются скрипты, звуки и соединения, размер приводится к размеру предмета. Если модель не загрузилась, используется встроенная процедурная. Готовые шаблоны видны в `ServerStorage.ItemTemplates` во время Play. Отключить загрузку: атрибут `Workspace.UseStoreModels = false`. Ключ — идентификатор в `src/shared/Config/Items.luau`.
 
 ## Картонная коробка
 
@@ -11,7 +11,7 @@
 | 3 | `bell` | Звонок | [105506946654233](https://create.roblox.com/store/asset/105506946654233/Desk-Bell-Office-Reception-Desks-Bells-Ringer-Call) |
 | 4 | `bowl` | Миска | [119461172048939](https://create.roblox.com/store/asset/119461172048939/Cat-Bowl-Food-Pet-Dish-Plate-Cats-Water-Model-Foil?pagePosition=686) |
 | 5 | `painting` | Картина | [5109258069](https://create.roblox.com/store/asset/5109258069/spirit-painting?pageNumber=0&pagePosition=478) |
-| 6 | `fish` | Рыба | [98987557964407](https://create.roblox.com/store/asset/98987557964407/Fish-Rod-Fisherman-Tank-Aquarium-Fishes-Pond-Coral?pagePosition=85) |
+| 6 | `fish` | Рыба | [136432719571800](https://create.roblox.com/store/asset/136432719571800/Betta-Fish) |
 | 7 | `dumbbell` | Гантеля | [75044615870183](https://create.roblox.com/store/asset/75044615870183/Stud-Dumbbell?pagePosition=718) |
 | 8 | `brush` | Туалетный ёршик | [18640720106](https://create.roblox.com/store/asset/18640720106/Toilet-brush?pageNumber=0&pagePosition=978) |
 | 9 | `parcel` | Коробка | [73021519290782](https://create.roblox.com/store/asset/73021519290782/Verity-boxs?keyword=box&pageNumber=0&pagePosition=26) |
@@ -29,8 +29,8 @@
 | 6 | `fan` | Вентилятор | [12301053735](https://create.roblox.com/store/asset/12301053735/Working-FNAF-Fan?pageNumber=0&pagePosition=252) |
 | 7 | `trophy` | Какой-то трофей | [1331624495](https://create.roblox.com/store/asset/1331624495/Trophy?pageNumber=0&pagePosition=981) |
 | 8 | `rockart` | Скала картина | [8778226356](https://create.roblox.com/store/asset/8778226356/The-Rock-Painting?keyword=Rock+painting&pageNumber=0&pagePosition=0) |
-| 9 | `radio` | Радио | [13713791106](https://create.roblox.com/store/asset/13713791106/Radio-Door?pageNumber=0&pagePosition=317) |
-| 10 | `camera` | Камера | [9239732180](https://create.roblox.com/store/asset/9239732180/Camera-Tool?pageNumber=0&pagePosition=485) |
+| 9 | `radio` | Радио | [10838261266](https://create.roblox.com/store/asset/10838261266/Cartoony-Radio) |
+| 10 | `camera` | Камера | [13083487307](https://create.roblox.com/store/asset/13083487307/Photo-camera) |
 
 ## Сейф
 
@@ -45,8 +45,20 @@
 | 7 | `console` | Playstation 5 | [10624070448](https://create.roblox.com/store/asset/10624070448/PS5-BOX?keyword=playstation&pageNumber=0&pagePosition=2) |
 | 8 | `phone` | Poco x3 turbo max | [11428924945](https://create.roblox.com/store/asset/11428924945/Phone?keyword=phone&pageNumber=0&pagePosition=0) |
 | 9 | `davinci` | Да винчи | [13018552064](https://create.roblox.com/store/asset/13018552064/Painting?pagePosition=877) |
-| 10 | `bomb` | Бомба | [5033685541](https://create.roblox.com/store/asset/5033685541/Bomb-Hat?keyword=bomb&pageNumber=0&pagePosition=6) |
+| 10 | `bomb` | Бомба | [99303931506032](https://create.roblox.com/store/asset/99303931506032/Stylized-Bomb) |
 
 ## Предметы без референса в Notion
 
-Предметы грузового и секретного контейнеров и вариаций (`rover`, `coupe`, `robot`, `crateGem`, `diamond`, `core`, `concept`, `anomaly`, `prism`) в Notion пока не описаны: названия и состав временные и требуют решения дизайнера.
+Модели подобраны в Creator Store вручную (стиль разный у разных авторов), в игре ещё не проверены. Названия и состав временные и требуют решения дизайнера.
+
+| Ключ | Модель | Id |
+| --- | --- | --- |
+| `rover` | athena manned rover | [10548208137](https://create.roblox.com/store/asset/10548208137) |
+| `coupe` | 2017 ICVP Viper Prototype | [592583102](https://create.roblox.com/store/asset/592583102) |
+| `robot` | Robot | [977950112](https://create.roblox.com/store/asset/977950112) |
+| `crateGem` | Quartz Cluster | [121902105720611](https://create.roblox.com/store/asset/121902105720611) |
+| `diamond` | Gems | [76729253900643](https://create.roblox.com/store/asset/76729253900643) |
+| `core` | reactor arc | [94882963883504](https://create.roblox.com/store/asset/94882963883504) |
+| `concept` | Lexus 2036 | [3034409519](https://create.roblox.com/store/asset/3034409519) |
+| `anomaly` | Parasite Alien (in a jar) | [130817929237929](https://create.roblox.com/store/asset/130817929237929) |
+| `prism` | Crystal Prism | [102197465514279](https://create.roblox.com/store/asset/102197465514279) |

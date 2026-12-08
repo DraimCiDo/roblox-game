@@ -18,6 +18,8 @@ type Layout = Common.Layout
 local bits = Common.bits
 local rng = Common.rng
 local sparks = Common.sparks
+local fadeSkin = Common.fadeSkin
+local skinAll = Common.skinAll
 local buildBox = Box.buildBox
 local boxStep = Box.boxStep
 local buildCrate = Crate.buildCrate
@@ -54,6 +56,7 @@ function Containers.build(order: Types.Order, use: Use, kit: Kit): (Model, { Par
 	else
 		buildSecret(b, openParts)
 	end
+	skinAll(model, order.Kind)
 	Layouts[model] = layout
 	model.WorldPivot = CFrame.new()
 	return model, openParts
@@ -92,6 +95,7 @@ function Containers.dissolve(model: Model, duration: number): ()
 				return
 			end
 			local info = TweenInfo.new(fadeTime, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			fadeSkin(piece, fadeTime)
 			TweenService:Create(piece, info, { Transparency = 1, Size = piece.Size * 0.5 }):Play()
 			if rng:NextNumber() < burstChance then
 				sparks(model, piece.CFrame, 3, piece.Color, 7, -3)

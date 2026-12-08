@@ -5,6 +5,8 @@ return {
 	-- Minimum pause between two actions of one player.
 	ActionInterval = 0.14,
 	GalleryInterval = 10,
+	-- Test admin panel: these UserIds (and every player in Studio) may use it. Checked on the server only.
+	Admins = { 2938679255 },
 	-- Daily reward play time: counted while the player moved or acted within ActiveWindow seconds.
 	-- Moving less than MoveDistance studs is not movement; one tick adds at most MaxTickSeconds.
 	Playtime = { ActiveWindow = 60, MoveDistance = 1, MaxTickSeconds = 2 },
@@ -32,8 +34,10 @@ return {
 		MarkerRadius = 4,
 		-- Each piece of mud needs ChunkWork studs of mop head movement within ScrubRadius and a number
 		-- of separate passes (see MopJob.Spots). Upgrades change both radius and work.
-		ChunkWork = 5,
-		ScrubRadius = 1.8,
+		-- The radius covers a whole spot from its middle (mud spreads up to 2.6 studs), so the player
+		-- scrubs by walking back and forth in the spot instead of circling every piece.
+		ChunkWork = 40,
+		ScrubRadius = 3.6,
 		-- Fastest counted mop head movement, studs per second: turning on the spot sweeps the head too.
 		MaxHeadSpeed = 20,
 		-- A character step longer than WalkSpeed × time × StepTolerance + StepSlack is a teleport.
@@ -43,7 +47,7 @@ return {
 		StrikeLimit = 3,
 		StrikeWindow = 10,
 		-- Shortest possible cleaning of a spot, seconds.
-		MinCleanTime = 3,
+		MinCleanTime = 5,
 		-- Coming this close to the bucket rinses a dirty mop; buying upgrades works within ShopRange.
 		RinseRadius = 6,
 		ShopRange = 11,

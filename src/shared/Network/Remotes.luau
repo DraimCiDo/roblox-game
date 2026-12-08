@@ -14,6 +14,8 @@ Remotes.Events = table.freeze({
 	-- Клиент -> сервер: намерение игрока. Сервер -> клиент: интерфейс и уведомления.
 	Action = "Action",
 	Interface = "Interface",
+	-- Test admin panel. Client -> server: command; server -> client: "enabled" and a result text. Server checks rights.
+	Admin = "Admin",
 })
 
 Remotes.Functions = table.freeze({

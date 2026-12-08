@@ -21,6 +21,8 @@ local addCylinder = Common.addCylinder
 local join = Common.join
 local hinge = Common.hinge
 local light = Common.light
+local skin = Common.skin
+local TEXTURES = Common.TEXTURES
 
 local Cargo = {}
 
@@ -32,6 +34,7 @@ local CARGO_HINGE_X = 6.9
 local CARGO_FRONT = -7.8
 
 local function buildCargo(b: Build, openParts: { Part }): ()
+	local tint = if b.Variant then Color3.fromRGB(200, 190, 255) else Color3.new(1, 1, 1)
 	local blue = if b.Variant then Color3.fromRGB(112, 124, 206) else Color3.fromRGB(44, 132, 190)
 	add(
 		b,
@@ -42,9 +45,12 @@ local function buildCargo(b: Build, openParts: { Part }): ()
 		Enum.Material.DiamondPlate
 	)
 	local roof = add(b, "Крыша", CFrame.new(0, 7.1, 0), Vector3.new(14, 0.4, 16), blue, Enum.Material.Metal)
+	skin(roof, TEXTURES.cargo, { Enum.NormalId.Top }, 4, tint)
 	b.Layout.Named.Roof = roof
 	light(roof, Color3.fromRGB(255, 230, 190), 22).Brightness = 0.5
-	add(b, "Задняя стенка", CFrame.new(0, 3.6, 7.8), Vector3.new(14, 7, 0.4), blue, Enum.Material.Metal)
+	local back =
+		add(b, "Задняя стенка", CFrame.new(0, 3.6, 7.8), Vector3.new(14, 7, 0.4), blue, Enum.Material.Metal)
+	skin(back, TEXTURES.cargo, { Enum.NormalId.Back }, 4, tint)
 	for _, x in { -6.85, 6.85 } do
 		for _, y in { 0.35, 6.95 } do
 			for _, z in { -7.75, 7.75 } do
@@ -60,7 +66,9 @@ local function buildCargo(b: Build, openParts: { Part }): ()
 		end
 	end
 	for _, side in { -1, 1 } do
-		add(b, "Борт", CFrame.new(6.8 * side, 3.6, 0), Vector3.new(0.4, 7, 16), blue, Enum.Material.Metal)
+		local flank =
+			add(b, "Борт", CFrame.new(6.8 * side, 3.6, 0), Vector3.new(0.4, 7, 16), blue, Enum.Material.Metal)
+		skin(flank, TEXTURES.cargo, { if side == 1 then Enum.NormalId.Right else Enum.NormalId.Left }, 4, tint)
 		for z = -6, 6, 2 do
 			add(b, "Ребро", CFrame.new(7 * side, 3.6, z), Vector3.new(0.34, 6.6, 0.32), STEEL, Enum.Material.Metal)
 		end
@@ -72,6 +80,7 @@ local function buildCargo(b: Build, openParts: { Part }): ()
 			blue,
 			Enum.Material.Metal
 		)
+		skin(door, TEXTURES.cargo, { Enum.NormalId.Front }, 4, tint)
 		table.insert(openParts, door)
 		join(b, `Door{side}`, door)
 		for rib = -2.5, 2.5, 1.25 do

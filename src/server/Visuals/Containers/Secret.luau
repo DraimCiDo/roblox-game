@@ -17,6 +17,9 @@ local shards = Common.shards
 local launch = Common.launch
 local flash = Common.flash
 local sign = Common.sign
+local skin = Common.skin
+local outerFace = Common.outerFace
+local TEXTURES = Common.TEXTURES
 local setPrompt = Common.setPrompt
 local add = Common.add
 local addCylinder = Common.addCylinder
@@ -31,6 +34,7 @@ local rune = 0
 
 local OBSIDIAN = Color3.fromRGB(34, 26, 58)
 local VIOLET = Color3.fromRGB(146, 87, 208)
+local STONE_TINT = Color3.fromRGB(170, 130, 235)
 local VIOLET_HOT = Color3.fromRGB(228, 196, 255)
 
 -- ============ Секретный контейнер ============
@@ -56,6 +60,13 @@ local function buildSecret(b: Build, openParts: { Part }): ()
 		join(b, "Walls", piece)
 		join(b, "Shell", piece)
 		b.Kit.Click(piece, b.Use)
+		skin(
+			piece,
+			TEXTURES.stone,
+			{ outerFace(if sx < sz then math.sign(x) else 0, if sx < sz then 0 else math.sign(z)) },
+			3,
+			STONE_TINT
+		)
 		-- A glowing rune plate on the outer face, hinged together with the panel.
 		rune += 1
 		local nx = if sx < sz then math.sign(x) else 0
@@ -88,6 +99,7 @@ local function buildSecret(b: Build, openParts: { Part }): ()
 
 	local lid =
 		add(b, "Крышка", CFrame.new(0, f + h + 0.15, 0), Vector3.new(w, 0.3, w), OBSIDIAN, Enum.Material.Slate)
+	skin(lid, TEXTURES.stone, { Enum.NormalId.Top }, 3, STONE_TINT)
 	join(b, "Shell", lid)
 	b.Layout.Named.Lid = lid
 	b.Kit.Click(lid, b.Use)
