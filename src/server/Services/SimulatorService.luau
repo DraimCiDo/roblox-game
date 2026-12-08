@@ -11,6 +11,7 @@ local Rules = require(script.Parent.Parent.Config.Rules)
 local Inventory = require(script.Parent.Parent.Gameplay.Inventory)
 local Loot = require(script.Parent.Parent.Gameplay.Loot)
 local Mop = require(script.Parent.Parent.Gameplay.Mop)
+local Pipes = require(script.Parent.Parent.Gameplay.Pipes)
 local Opening = require(script.Parent.Parent.Gameplay.Opening)
 local Orders = require(script.Parent.Parent.Gameplay.Orders)
 local Perks = require(script.Parent.Parent.Gameplay.Perks)
@@ -42,6 +43,9 @@ local REMOTE_ACTIONS: { [string]: boolean } = {
 	effect = true,
 	buyEffect = true,
 	mopUpgrade = true,
+	pipeDone = true,
+	pipeCancel = true,
+	pipeUpgrade = true,
 	shopBuy = true,
 }
 
@@ -81,6 +85,10 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 		end
 		return
 	end
+	if action == "pipeCancel" then
+		Pipes.cancel(player)
+		return
+	end
 	local updated, scatter = false, false
 	Data:Update(player, function(data: Types.PlayerData)
 		local order = data.Orders[1]
@@ -99,6 +107,10 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 			updated = Settings.effect(player, data, action, argument)
 		elseif action == "mopUpgrade" then
 			updated = Mop.upgrade(player, data, argument)
+		elseif action == "pipeDone" then
+			updated = Pipes.submit(player, data, argument)
+		elseif action == "pipeUpgrade" then
+			updated = Pipes.upgrade(player, data, argument)
 		elseif action == "skipTutorial" then
 			updated = Settings.skipTutorial(player, data)
 		elseif action == "daily" then
@@ -136,6 +148,7 @@ function SimulatorService:Start(): ()
 		local center = sum / #plots
 		-- В центре зала стоит ядро CORPA, поэтому стойка со шваброй — у дорожки к сектору 02.
 		local floorY = Mop.Start(center + Rules.Mop.StationOffset, State.tell, View.publish)
+		Pipes.Start(center, floorY, State.tell)
 		Hall.Decorate(center, floorY)
 		Hall.Gate(floorY)
 	end

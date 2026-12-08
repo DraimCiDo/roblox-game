@@ -18,6 +18,7 @@ local TITLES: { [string]: string } = {
 	dial = Texts.titleDial,
 	settings = Texts.titleSettings,
 	mop = Texts.titleMop,
+	pipes = Texts.titlePipes,
 	shop = Texts.titleShop,
 }
 local CAPTIONS: { [string]: string } = {
@@ -30,6 +31,7 @@ local CAPTIONS: { [string]: string } = {
 	dial = Texts.captionDial,
 	settings = Texts.captionSettings,
 	mop = Texts.captionMop,
+	pipes = Texts.captionPipes,
 	shop = Texts.captionShop,
 }
 local ACCENTS: { [string]: Color3 } = {
@@ -42,6 +44,7 @@ local ACCENTS: { [string]: Color3 } = {
 	dial = Style.Cyan,
 	settings = Style.Cyan,
 	mop = Style.Cyan,
+	pipes = Style.Signal,
 	shop = Style.Amber,
 }
 local ICONS: { [string]: Icons.IconName } = {
@@ -54,6 +57,7 @@ local ICONS: { [string]: Icons.IconName } = {
 	dial = "lock",
 	settings = "gear",
 	mop = "target",
+	pipes = "gear",
 	shop = "tag",
 }
 

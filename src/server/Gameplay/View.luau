@@ -73,6 +73,7 @@ function View.get(player: Player): Types.View?
 		Effect = data.Effect,
 		Effects = data.Effects,
 		Mop = data.Mop,
+		Pipes = data.Pipes,
 		Passes = data.Passes,
 	}
 end

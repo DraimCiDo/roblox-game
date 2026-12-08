@@ -36,6 +36,8 @@ export type PlayerData = {
 	Effects: { [string]: boolean },
 	-- Mopping job: spots cleaned over all time and bought mop upgrade levels.
 	Mop: MopProgress,
+	-- Pipe repair job: leaks fixed over all time and bought wrench upgrade levels.
+	Pipes: PipeProgress,
 	-- Game passes owned by the player (offer keys of Config/Monetization) and the latest handled purchase ids.
 	Passes: { [string]: boolean },
 	Receipts: { string },
@@ -57,6 +59,8 @@ export type DailyView = {
 
 -- HourStart (os.time) and HourEarned describe the current hourly earning window of the job.
 export type MopProgress = { Spots: number, Upgrades: { [string]: number }, HourStart: number, HourEarned: number }
+
+export type PipeProgress = { Fixed: number, Upgrades: { [string]: number } }
 
 export type View = {
 	Coins: number,
@@ -82,6 +86,7 @@ export type View = {
 	Effect: string,
 	Effects: { [string]: boolean },
 	Mop: MopProgress,
+	Pipes: PipeProgress,
 	Passes: { [string]: boolean },
 }
 

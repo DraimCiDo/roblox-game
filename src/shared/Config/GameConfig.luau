@@ -2,7 +2,7 @@
 local Types = require(script.Parent.Parent.Types)
 
 local DEFAULT_DATA: Types.PlayerData = {
-	Version = 5,
+	Version = 6,
 	Coins = 2500,
 	Earned = 0,
 	Opened = 0,
@@ -19,6 +19,7 @@ local DEFAULT_DATA: Types.PlayerData = {
 	Effect = "standard",
 	Effects = {},
 	Mop = { Spots = 0, Upgrades = {}, HourStart = 0, HourEarned = 0 },
+	Pipes = { Fixed = 0, Upgrades = {} },
 	Passes = {},
 	Receipts = {},
 }
@@ -26,7 +27,7 @@ local DEFAULT_DATA: Types.PlayerData = {
 return table.freeze({
 	DataStoreName = "PlayerData_v1",
 	RankingStoreName = "LifetimeCoinsEarned_v1",
-	DataSchemaVersion = 5,
+	DataSchemaVersion = 6,
 	DefaultData = table.freeze(DEFAULT_DATA),
 	AutosaveInterval = 45,
 	SessionLockSeconds = 90,
