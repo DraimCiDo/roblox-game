@@ -82,79 +82,45 @@ local function marker(parent: Instance, center: Vector3, radius: number, caption
 	return model
 end
 
-local MUD = Color3.fromRGB(138, 92, 56)
-local SHINE = Color3.fromRGB(214, 162, 108)
+-- Ready-made mud textures from the Creator Store (transparent background, checked in Studio as Texture).
+-- The first one is the dense cartoon blob and is used for the middle of a spot.
+local BLOB = "rbxassetid://12610563725"
+local TEXTURES = {
+	"rbxassetid://96077765093233", -- splashes
+	"rbxassetid://12101365822", -- soft stain
+	"rbxassetid://135240380826970", -- specks
+	BLOB,
+}
 
-local function blob(parent: Instance, shape: Enum.PartType, size: Vector3, frame: CFrame, color: Color3): Part
-	local result = Instance.new("Part")
-	result.Name = "Грязь"
-	result.Shape = shape
-	result.Size = size
-	result.CFrame = frame
-	result.Color = color
-	result.Material = Enum.Material.SmoothPlastic
-	result.Anchored = true
-	result.CanCollide = false
-	result.CanQuery = false
-	result.CanTouch = false
-	result.CastShadow = false
-	result.Parent = parent
-	return result
-end
-
--- A cartoon splat: a glossy flat puddle with a lighter top layer, and for some pieces a round blob with
--- a highlight. `at` is on the floor; `size` is the puddle diameter. Built in code, nothing to download.
-local function chunk(parent: Instance, at: Vector3, size: number, round: boolean, tint: Color3?): Chunk
+-- One piece of mud: an invisible flat part with the texture drawn on its top. `size` is the diameter.
+local function chunk(parent: Instance, at: Vector3, size: number, image: string, tint: Color3?): Chunk
 	local model = Instance.new("Model")
 	model.Name = "Грязь"
 	model.Parent = parent
-	local base = tint or MUD
-	local shine = if tint then tint:Lerp(SHINE, 0.45) else SHINE
-	local yaw = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
-	-- Cylinders lie along X, turned to stand up.
-	local upright = CFrame.Angles(0, 0, math.pi / 2)
-	local height = size * 0.07
-	blob(
-		model,
-		Enum.PartType.Cylinder,
-		Vector3.new(height, size, size * rng:NextNumber(0.8, 1)),
-		yaw * CFrame.new(0, height / 2, 0) * upright,
-		base
-	)
-	local top = size * 0.7
-	blob(
-		model,
-		Enum.PartType.Cylinder,
-		Vector3.new(height, top, top * 0.85),
-		yaw * CFrame.new(size * 0.05, height * 1.5, 0) * upright,
-		base:Lerp(shine, 0.35)
-	)
-	if round then
-		local ball = size * 0.55
-		local sphere = blob(
-			model,
-			Enum.PartType.Ball,
-			Vector3.new(ball, ball * 0.8, ball),
-			yaw * CFrame.new(0, height * 2 + ball * 0.3, 0),
-			base
-		)
-		blob(
-			model,
-			Enum.PartType.Ball,
-			Vector3.one * ball * 0.22,
-			sphere.CFrame * CFrame.new(-ball * 0.18, ball * 0.28, -ball * 0.18),
-			shine
-		)
-	else
-		local bubble = size * 0.16
-		blob(
-			model,
-			Enum.PartType.Ball,
-			Vector3.one * bubble,
-			yaw * CFrame.new(-size * 0.16, height * 2 + bubble * 0.3, size * 0.12),
-			shine
-		)
-	end
+	local piece = Instance.new("Part")
+	piece.Name = "Грязь"
+	piece.Size = Vector3.new(size, 0.05, size)
+	piece.CFrame = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	piece.Transparency = 1
+	piece.Anchored = true
+	piece.CanCollide = false
+	piece.CanQuery = false
+	piece.CanTouch = false
+	piece.CastShadow = false
+	piece.Parent = model
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Top
+	face.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	face.CanvasSize = Vector2.new(256, 256)
+	face.LightInfluence = 0.6
+	face.Parent = piece
+	local label = Instance.new("ImageLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Image = image
+	-- The tint multiplies the texture, so it is applied only partly to keep dark textures readable.
+	label.ImageColor3 = if tint then Color3.new(1, 1, 1):Lerp(tint, 0.6) else Color3.new(1, 1, 1)
+	label.Parent = face
 	return { Model = model, Position = at, Progress = 0 }
 end
 
@@ -170,14 +136,14 @@ function Dirt.spawn(
 	local model = Instance.new("Model")
 	model.Name = "Грязное пятно"
 	model.Parent = parent
-	local chunks = { chunk(model, center + Vector3.yAxis * 0.02, rng:NextNumber(2.4, 2.9), true, tint) }
+	local chunks = { chunk(model, center + Vector3.yAxis * 0.02, rng:NextNumber(3.4, 4), BLOB, tint) }
 	for index = 2, count do
 		local angle = (index + rng:NextNumber(-0.35, 0.35)) / (count - 1) * math.pi * 2
 		local distance = rng:NextNumber(SPREAD * 0.45, SPREAD)
 		-- Different heights keep overlapping pieces from flickering.
 		local lift = 0.02 + (index % 4) * 0.012
 		local at = center + Vector3.new(math.cos(angle) * distance, lift, math.sin(angle) * distance)
-		table.insert(chunks, chunk(model, at, rng:NextNumber(1.5, 2.3), index % 3 == 0, tint))
+		table.insert(chunks, chunk(model, at, rng:NextNumber(1.8, 2.8), TEXTURES[(index - 1) % #TEXTURES + 1], tint))
 	end
 	return { Model = model, Center = center, Marker = marker(model, center, markerRadius, caption), Chunks = chunks }
 end
@@ -185,8 +151,8 @@ end
 -- A piece fades while it is being scrubbed.
 function Dirt.fade(piece: Chunk, share: number): ()
 	for _, child in piece.Model:GetDescendants() do
-		if child:IsA("BasePart") then
-			child.Transparency = math.clamp(share, 0, 1) * 0.65
+		if child:IsA("ImageLabel") then
+			child.ImageTransparency = math.clamp(share, 0, 1) * 0.65
 		end
 	end
 end
