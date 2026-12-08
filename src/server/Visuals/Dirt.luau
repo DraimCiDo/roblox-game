@@ -4,7 +4,6 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(ReplicatedStorage.Shared.Config.Theme)
-local Decor = require(script.Parent.Parent.World.Decor)
 
 export type Chunk = { Model: Model, Position: Vector3, Progress: number }
 export type Spot = { Model: Model, Center: Vector3, Marker: Model, Chunks: { Chunk } }
@@ -83,31 +82,102 @@ local function marker(parent: Instance, center: Vector3, radius: number, caption
 	return model
 end
 
-local function chunk(parent: Instance, piece: string, at: Vector3, height: number): Chunk
+local MUD = Color3.fromRGB(138, 92, 56)
+local SHINE = Color3.fromRGB(214, 162, 108)
+
+local function blob(parent: Instance, shape: Enum.PartType, size: Vector3, frame: CFrame, color: Color3): Part
+	local result = Instance.new("Part")
+	result.Name = "Грязь"
+	result.Shape = shape
+	result.Size = size
+	result.CFrame = frame
+	result.Color = color
+	result.Material = Enum.Material.SmoothPlastic
+	result.Anchored = true
+	result.CanCollide = false
+	result.CanQuery = false
+	result.CanTouch = false
+	result.CastShadow = false
+	result.Parent = parent
+	return result
+end
+
+-- A cartoon splat: a glossy flat puddle with a lighter top layer, and for some pieces a round blob with
+-- a highlight. `at` is on the floor; `size` is the puddle diameter. Built in code, nothing to download.
+local function chunk(parent: Instance, at: Vector3, size: number, round: boolean, tint: Color3?): Chunk
 	local model = Instance.new("Model")
 	model.Name = "Грязь"
 	model.Parent = parent
-	Decor.place(model, piece, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), height)
+	local base = tint or MUD
+	local shine = if tint then tint:Lerp(SHINE, 0.45) else SHINE
+	local yaw = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	-- Cylinders lie along X, turned to stand up.
+	local upright = CFrame.Angles(0, 0, math.pi / 2)
+	local height = size * 0.07
+	blob(
+		model,
+		Enum.PartType.Cylinder,
+		Vector3.new(height, size, size * rng:NextNumber(0.8, 1)),
+		yaw * CFrame.new(0, height / 2, 0) * upright,
+		base
+	)
+	local top = size * 0.7
+	blob(
+		model,
+		Enum.PartType.Cylinder,
+		Vector3.new(height, top, top * 0.85),
+		yaw * CFrame.new(size * 0.05, height * 1.5, 0) * upright,
+		base:Lerp(shine, 0.35)
+	)
+	if round then
+		local ball = size * 0.55
+		local sphere = blob(
+			model,
+			Enum.PartType.Ball,
+			Vector3.new(ball, ball * 0.8, ball),
+			yaw * CFrame.new(0, height * 2 + ball * 0.3, 0),
+			base
+		)
+		blob(
+			model,
+			Enum.PartType.Ball,
+			Vector3.one * ball * 0.22,
+			sphere.CFrame * CFrame.new(-ball * 0.18, ball * 0.28, -ball * 0.18),
+			shine
+		)
+	else
+		local bubble = size * 0.16
+		blob(
+			model,
+			Enum.PartType.Ball,
+			Vector3.one * bubble,
+			yaw * CFrame.new(-size * 0.16, height * 2 + bubble * 0.3, size * 0.12),
+			shine
+		)
+	end
 	return { Model = model, Position = at, Progress = 0 }
 end
 
--- `center` lies on the floor; `count` pieces of mud are spread around it.
-function Dirt.spawn(parent: Instance, center: Vector3, count: number, markerRadius: number, caption: string): Spot
+-- `center` lies on the floor; `count` pieces of mud are spread around it. `tint` darkens stubborn mud.
+function Dirt.spawn(
+	parent: Instance,
+	center: Vector3,
+	count: number,
+	markerRadius: number,
+	caption: string,
+	tint: Color3?
+): Spot
 	local model = Instance.new("Model")
 	model.Name = "Грязное пятно"
 	model.Parent = parent
-	local chunks = { chunk(model, "mud", center, rng:NextNumber(0.3, 0.38)) }
+	local chunks = { chunk(model, center + Vector3.yAxis * 0.02, rng:NextNumber(2.4, 2.9), true, tint) }
 	for index = 2, count do
 		local angle = (index + rng:NextNumber(-0.35, 0.35)) / (count - 1) * math.pi * 2
 		local distance = rng:NextNumber(SPREAD * 0.45, SPREAD)
 		-- Different heights keep overlapping pieces from flickering.
-		local lift = (index % 4) * 0.008
+		local lift = 0.02 + (index % 4) * 0.012
 		local at = center + Vector3.new(math.cos(angle) * distance, lift, math.sin(angle) * distance)
-		if index % 3 == 0 then
-			table.insert(chunks, chunk(model, "clump", at, rng:NextNumber(0.35, 0.55)))
-		else
-			table.insert(chunks, chunk(model, "mud", at, rng:NextNumber(0.16, 0.24)))
-		end
+		table.insert(chunks, chunk(model, at, rng:NextNumber(1.5, 2.3), index % 3 == 0, tint))
 	end
 	return { Model = model, Center = center, Marker = marker(model, center, markerRadius, caption), Chunks = chunks }
 end
