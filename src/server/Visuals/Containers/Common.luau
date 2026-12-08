@@ -207,9 +207,9 @@ local function skinAll(model: Model, kind: string): ()
 		local size = piece.Size
 		local texture = settings.Main
 		-- Metal parts that are not blue (ribs, bands, frames) use the steel sheet in the cargo container.
-		if kind == "cargo" and piece.Color.B <= piece.Color.R then
-			texture = TEXTURES.steel
-		elseif kind == "crate" and piece.Material == Enum.Material.Metal then
+		local plainMetal = (kind == "cargo" and piece.Color.B <= piece.Color.R)
+			or (kind == "crate" and piece.Material == Enum.Material.Metal)
+		if plainMetal then
 			texture = TEXTURES.steel
 		end
 		local tint = piece.Color:Lerp(Color3.new(1, 1, 1), 0.45)
