@@ -1,8 +1,9 @@
 --!strict
--- Test admin panel (F9). It is built only after the server confirms the rights; the server re-checks
+-- Test admin panel (ADMIN button, Backquote or Insert key, or /admin in chat). It is built only after the server confirms the rights; the server re-checks
 -- every command, so this file grants nothing by itself.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -12,6 +13,7 @@ local AdminController = {}
 
 local remote: RemoteEvent
 local gui: ScreenGui? = nil
+local panel: Frame? = nil
 local status: TextLabel? = nil
 
 local function label(parent: Instance, text: string, order: number): TextLabel
@@ -60,14 +62,15 @@ local function build(): ()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "AdminPanel"
 	screen.ResetOnSpawn = false
-	screen.Enabled = false
 	screen.DisplayOrder = 100
 	local frame = Instance.new("Frame")
 	frame.Size = UDim2.new(0, 220, 0, 0)
 	frame.AutomaticSize = Enum.AutomaticSize.Y
 	frame.Position = UDim2.new(1, -232, 0, 80)
 	frame.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+	frame.Visible = false
 	frame.Parent = screen
+	panel = frame
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -84,7 +87,7 @@ local function build(): ()
 		order += 1
 		return order
 	end
-	label(frame, "Test admin (F9)", nextOrder())
+	label(frame, "Test admin", nextOrder())
 	local coins = amountBox(frame, "100000", nextOrder())
 	button(frame, "Add coins", nextOrder(), function()
 		remote:FireServer("coins", coins.Text)
@@ -109,23 +112,62 @@ local function build(): ()
 	gui = screen
 end
 
+local function toggle(): ()
+	if panel then
+		panel.Visible = not panel.Visible
+	end
+end
+
+-- A small always-visible button, so the panel can be opened without knowing the keys.
+local function addToggleButton(screen: ScreenGui): ()
+	local open = Instance.new("TextButton")
+	open.Name = "AdminToggle"
+	open.Size = UDim2.new(0, 64, 0, 24)
+	open.Position = UDim2.new(1, -72, 0, 48)
+	open.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+	open.Font = Enum.Font.GothamBold
+	open.TextSize = 12
+	open.TextColor3 = Color3.new(1, 1, 1)
+	open.Text = "ADMIN"
+	open.Activated:Connect(toggle)
+	open.Parent = screen
+end
+
 function AdminController:Start(): ()
 	remote = Remotes.event(Remotes.Events.Admin)
 	remote.OnClientEvent:Connect(function(mode: unknown, text: unknown)
 		if mode == "enabled" then
 			if not gui then
 				build()
+				if gui then
+					addToggleButton(gui)
+				end
 			end
 		elseif mode == "result" and status and typeof(text) == "string" then
 			status.Text = text
 		end
 	end)
+	-- Backquote or Insert (F9 is the Roblox developer console).
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if not processed and input.KeyCode == Enum.KeyCode.F9 and gui then
-			gui.Enabled = not gui.Enabled
+		if not processed and (input.KeyCode == Enum.KeyCode.Backquote or input.KeyCode == Enum.KeyCode.Insert) then
+			toggle()
 		end
 	end)
-	remote:FireServer("hello")
+	local command = Instance.new("TextChatCommand")
+	command.Name = "AdminCommand"
+	command.PrimaryAlias = "/admin"
+	command.Triggered:Connect(toggle)
+	command.Parent = TextChatService
+	-- The server may not be listening yet at the first try, so ask again until it answers.
+	task.spawn(function()
+		for _ = 1, 15 do
+			if gui then
+				return
+			end
+			remote:FireServer("hello")
+			task.wait(2)
+		end
+	end)
 end
 
 return AdminController
