@@ -75,6 +75,7 @@ local function buildStoreBox(b: Build): boolean
 	if not parts then
 		return false
 	end
+	-- Invisible floor plate: it carries the prompt and the light and is the box's "Корпус" for the opening check.
 	local body = add(
 		b,
 		"Корпус",
@@ -83,6 +84,7 @@ local function buildStoreBox(b: Build): boolean
 		KRAFT_DARK,
 		Enum.Material.Fabric
 	)
+	body.Transparency = 1
 	b.Layout.Named.Body = body
 	light(body, Color3.fromRGB(255, 214, 150), 14)
 	local floorY = center.Y - 1.425 * scale

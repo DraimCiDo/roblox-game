@@ -36,7 +36,7 @@ local SAFE_FLOOR = 0.3
 local SAFE_DOOR_PIVOT = Vector3.new(-2.5, 0, -3.25)
 
 -- Builds the safe from the free store model (a safe made of plain blocks: body, door, black frame, interior).
--- The model faces +Z, ours faces -Z, so it is turned half a turn. Its own wheel is a union and is left out; a
+-- Its door already faces -Z like ours. Its own wheel is a union and is left out; a
 -- turnable dial with a marker is added instead. Returns false while the model is not loaded.
 local STORE_SCALE = 1.05
 local STORE_BODY = Color3.fromRGB(56, 132, 232)
@@ -44,7 +44,7 @@ local STORE_DOOR = Color3.fromRGB(255, 196, 64)
 local STORE_FRAME = Color3.fromRGB(22, 40, 96)
 local DIAL_DARK = Color3.fromRGB(34, 44, 62)
 local DIAL_LIGHT = Color3.fromRGB(250, 250, 250)
--- Measured on the model (studs, bounding box centre, model facing +Z): door size, hinge edge, wheel position.
+-- Measured on the placed model (studs, relative to its bounding box centre): door size, hinge edge, wheel position.
 local STORE_DOOR_SIZE = Vector3.new(3.55, 3.39, 0.05)
 local STORE_HINGE = Vector3.new(1.86, 0, -2.34)
 local STORE_WHEEL = Vector3.new(-0.89, 0, -2.43)
@@ -55,7 +55,6 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 	local door: Part? = nil
 	local parts = Assets.place(b, "safe", {
 		Center = center,
-		Rotation = CFrame.Angles(0, math.pi, 0),
 		Scale = scale,
 		Keep = function(piece: BasePart): boolean
 			return piece:IsA("Part")

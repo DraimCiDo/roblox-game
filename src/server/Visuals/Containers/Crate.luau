@@ -47,8 +47,8 @@ local function picture(piece: Part, face: Enum.NormalId, tint: Color3): ()
 end
 
 -- Four breakable clamps over the crate faces: each is a prompt part plus a lock plate that flies off.
-local function addClamps(b: Build, openParts: { Part }, w: number, h: number, f: number): ()
-	local metal = if b.Variant then ICE else IRON
+local function addClamps(b: Build, openParts: { Part }, w: number, h: number, f: number, color: Color3?): ()
+	local metal = color or if b.Variant then ICE else IRON
 	local spots = { { -1.5, -1 }, { 1.5, -1 }, { -1.5, 1 }, { 1.5, 1 } }
 	for index, spot in spots do
 		local z = spot[2] * (w / 2 + 0.06)
@@ -93,14 +93,6 @@ local function buildStoreCrate(b: Build, openParts: { Part }): boolean
 	if not parts then
 		return false
 	end
-	add(
-		b,
-		"Корпус",
-		CFrame.new(0, f / 2, 0),
-		Vector3.new(size + 0.3, f, size + 0.3),
-		WOOD_DARK,
-		Enum.Material.WoodPlanks
-	)
 	local planks = if b.Variant then ICE:Lerp(Color3.new(1, 1, 1), 0.4) else Color3.fromRGB(236, 164, 98)
 	for _, piece in parts do
 		if piece.Name == "Main" then
@@ -115,7 +107,7 @@ local function buildStoreCrate(b: Build, openParts: { Part }): boolean
 	end
 	b.Layout.Groups.Lid = {}
 	b.Layout.Groups.Posts = {}
-	addClamps(b, openParts, size, size, f)
+	addClamps(b, openParts, size, size, f, Color3.fromRGB(56, 132, 232))
 	return true
 end
 

@@ -62,7 +62,7 @@ local function addCore(b: Build, openParts: { Part }, orbY: number): ()
 	b.Kit.Click(orb, b.Use)
 	for index, tilt in { CFrame.Angles(0.5, 0, 0.2), CFrame.Angles(-0.4, 0, -0.5) } do
 		local ring =
-			addCylinder(b, "Кольцо", Vector3.zero, "y", 0.08, 2.8 + index * 0.5, VIOLET_HOT, Enum.Material.Neon)
+			addCylinder(b, "Кольцо", Vector3.zero, "y", 0.08, 2.8 + index * 0.5, VIOLET, Enum.Material.Neon)
 		local frame = CFrame.new(0, orbY, 0) * tilt * CFrame.Angles(0, 0, math.pi / 2)
 		ring.CFrame = frame
 		b.Layout.Rest[ring] = frame
@@ -91,7 +91,6 @@ local function buildStoreSecret(b: Build, openParts: { Part }): boolean
 	if not parts or #parts == 0 then
 		return false
 	end
-	add(b, "Корпус плиты", CFrame.new(0, f / 2, 0), Vector3.new(4.4, f, 5.6), OBSIDIAN, Enum.Material.Slate)
 	local trim: BasePart? = nil
 	for _, piece in parts do
 		if not trim or piece.Size.Magnitude > trim.Size.Magnitude then
@@ -126,7 +125,7 @@ local function buildStoreSecret(b: Build, openParts: { Part }): boolean
 	)
 	lid.Transparency = 1
 	b.Layout.Named.Lid = lid
-	addCore(b, openParts, f + height + 1.5)
+	addCore(b, openParts, f + height + 1.9)
 	b.Kit.Prompt(trim, SECRET_PROMPTS[1], b.Model.Name, b.Use, "open", nil, 10)
 	return true
 end
