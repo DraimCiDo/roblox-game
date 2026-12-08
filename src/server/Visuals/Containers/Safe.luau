@@ -35,67 +35,62 @@ local YELLOW = Color3.fromRGB(255, 214, 80)
 local SAFE_FLOOR = 0.3
 local SAFE_DOOR_PIVOT = Vector3.new(-2.5, 0, -3.25)
 
--- Builds the safe from the Creator Store model: its body and door are separate meshes, so the door swings on the
--- real hinge edge. The dial hardware (turning handle and marker) is drawn over the door; lamps and bolts are
--- not used. Returns false when the model is not loaded or has an unexpected shape.
-local STORE_SCALE = 1.5
--- Measured on the model (studs, relative to its bounding box centre): hinge edge and door front centre.
-local STORE_HINGE = Vector3.new(-1.41, 0, -1.54)
-local STORE_DOOR_FRONT = Vector3.new(-0.072, 0.004, -1.772)
+-- Builds the safe from the free store model (a safe made of plain blocks: body, door, black frame, interior).
+-- The model faces +Z, ours faces -Z, so it is turned half a turn. Its own wheel is a union and is left out; a
+-- turnable dial with a marker is added instead. Returns false while the model is not loaded.
+local STORE_SCALE = 1.05
+local STORE_BODY = Color3.fromRGB(56, 132, 232)
+local STORE_DOOR = Color3.fromRGB(255, 196, 64)
+local STORE_FRAME = Color3.fromRGB(22, 40, 96)
+local DIAL_DARK = Color3.fromRGB(34, 44, 62)
+local DIAL_LIGHT = Color3.fromRGB(250, 250, 250)
+-- Measured on the model (studs, bounding box centre, model facing +Z): door size, hinge edge, wheel position.
+local STORE_DOOR_SIZE = Vector3.new(3.55, 3.39, 0.05)
+local STORE_HINGE = Vector3.new(1.86, 0, -2.34)
+local STORE_WHEEL = Vector3.new(-0.89, 0, -2.43)
 
 local function buildStoreSafe(b: Build, openParts: { Part }): boolean
-	local loaded = Assets.clone("safe")
-	if not loaded then
-		return false
-	end
-	local door: MeshPart? = nil
-	local casing: MeshPart? = nil
-	for _, object in loaded:GetDescendants() do
-		if object:IsA("MeshPart") then
-			if object.Name == "Door" then
-				door = object
-			elseif object.Name == "Safe" then
-				casing = object
-			end
-		end
-	end
-	if not door or not casing then
-		loaded:Destroy()
-		return false
-	end
 	local scale = STORE_SCALE
-	local box = loaded:GetBoundingBox()
-	local center = Vector3.new(0, SAFE_FLOOR + 2 * scale, 0)
-	for _, piece in { casing, door } do
-		local relative = box:ToObjectSpace(piece.CFrame)
-		local frame = CFrame.new(center) * (relative.Rotation + relative.Position * scale)
-		piece.Size = piece.Size * scale
-		piece.CFrame = frame
-		piece.Anchored = true
-		piece.CanQuery = true
-		piece.Parent = b.Model
-		b.Layout.Rest[piece] = frame
+	local center = Vector3.new(0, 2.03 * scale, 0)
+	local door: Part? = nil
+	local parts = Assets.place(b, "safe", {
+		Center = center,
+		Rotation = CFrame.Angles(0, math.pi, 0),
+		Scale = scale,
+		Keep = function(piece: BasePart): boolean
+			return piece:IsA("Part")
+		end,
+	})
+	if not parts then
+		return false
 	end
-	loaded:Destroy()
-	add(
-		b,
-		"Цоколь",
-		CFrame.new(0, SAFE_FLOOR / 2, 0),
-		Vector3.new(6.4, SAFE_FLOOR, 6.4),
-		STEEL,
-		Enum.Material.DiamondPlate
-	)
-	join(b, "Door", door :: any)
+	for _, piece in parts do
+		if (piece.Size / scale - STORE_DOOR_SIZE).Magnitude < 0.05 then
+			door = piece :: Part
+			piece.Color = STORE_DOOR
+		elseif piece.Color.R < 0.2 then
+			piece.Color = STORE_FRAME
+		else
+			piece.Color = STORE_BODY
+		end
+		piece.Material = Enum.Material.SmoothPlastic
+	end
+	if not door then
+		for _, piece in parts do
+			piece:Destroy()
+		end
+		b.Model:SetAttribute("Store", nil)
+		return false
+	end
+	join(b, "Door", door)
 	local pivot = center + STORE_HINGE * scale
-	hinge(b, door :: any, pivot, Vector3.yAxis, 1.85)
-
-	local front = center + STORE_DOOR_FRONT * scale
-	b.Layout.Center = front + Vector3.new(0, 0, -0.1)
-	-- Invisible light holder just behind the door: the interior glows when it opens.
+	b.Layout.Center = center + STORE_WHEEL * scale + Vector3.new(0, 0, -0.1)
+	local dialCenter = b.Layout.Center
+	-- Invisible light holder inside: the interior glows when the door opens.
 	local cavity = add(
 		b,
 		"Проём",
-		CFrame.new(center + Vector3.new(0, 0, STORE_HINGE.Z * scale + 0.1)),
+		CFrame.new(center + Vector3.new(0, 0, -1.0 * scale)),
 		Vector3.new(2, 2, 0.1),
 		Color3.fromRGB(14, 18, 24),
 		Enum.Material.SmoothPlastic
@@ -107,7 +102,6 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 	b.Layout.Groups.Lamps = {}
 	b.Layout.Groups.Bolts = {}
 
-	local dialCenter = b.Layout.Center
 	local marker = add(
 		b,
 		"Метка ручки",
@@ -119,15 +113,15 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 	marker.CanCollide = false
 	join(b, "Door", marker)
 	join(b, "Spin", marker)
-	local dial = addCylinder(b, "Ручка", dialCenter, "z", 0.3, 1.6, BRASS, Enum.Material.Metal)
+	local dial = addCylinder(b, "Ручка", dialCenter, "z", 0.3, 1.5, DIAL_DARK, Enum.Material.Metal)
 	join(b, "Door", dial)
 	for index = 0, 2 do
 		local spoke = add(
 			b,
 			"Спица",
 			CFrame.new(dialCenter + Vector3.new(0, 0, -0.25)) * CFrame.Angles(0, 0, index * math.pi / 3),
-			Vector3.new(0.14, 1.5, 0.12),
-			BRASS,
+			Vector3.new(0.14, 1.4, 0.12),
+			DIAL_LIGHT,
 			Enum.Material.Metal
 		)
 		join(b, "Door", spoke)
@@ -145,12 +139,10 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 	)
 	join(b, "Door", hub)
 	for _, piece in b.Layout.Groups.Door do
-		if piece ~= (door :: any) then
-			hinge(b, piece, pivot, Vector3.yAxis, 1.85)
-		end
+		hinge(b, piece, pivot, Vector3.yAxis, -1.85)
 	end
 	-- Order matters: Opening uses openParts[3] (the dial) as the interaction point.
-	table.insert(openParts, door :: any)
+	table.insert(openParts, door)
 	table.insert(openParts, marker)
 	table.insert(openParts, dial)
 	b.Kit.Prompt(dial, Texts.safeTurn, b.Model.Name, b.Use, "open", nil, 9)

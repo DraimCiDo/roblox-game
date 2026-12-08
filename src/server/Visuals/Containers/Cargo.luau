@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Audio = require(script.Parent.Parent.Parent.Network.Audio)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
+local Assets = require(script.Parent.Assets)
 local Common = require(script.Parent.Common)
 type Build = Common.Build
 type Ctx = Common.Ctx
@@ -30,10 +31,74 @@ local HAZARD = Color3.fromRGB(255, 205, 40)
 
 -- ============ Грузовой контейнер ============
 
+local CARGO_FRONT_STORE = -7.8
 local CARGO_HINGE_X = 6.9
 local CARGO_FRONT = -7.8
 
+-- Builds the container from the free store model (one mesh per container; the yellow one is used and its other
+-- three siblings are dropped). It has doors only as a picture, so the doors do not swing: two lock plates are
+-- shot off, then the handle flips and the opening burst plays. Returns false while the model is not loaded.
+local STORE_SCALE = 0.52
+-- Long axis X; turned a quarter turn so its +X end becomes our front (-Z).
+local STORE_LENGTH = 30
+
+local function buildStoreCargo(b: Build, openParts: { Part }): boolean
+	local scale = STORE_SCALE
+	local parts = Assets.place(b, "cargo", {
+		Center = Vector3.new(0, 4.98 * scale, 0),
+		Rotation = CFrame.Angles(0, math.pi / 2, 0),
+		Scale = scale,
+		Reference = function(model: Model): CFrame
+			local yellow = model:FindFirstChild("ContainerYellow", true)
+			return if yellow and yellow:IsA("BasePart") then yellow.CFrame else (model:GetBoundingBox())
+		end,
+		Keep = function(piece: BasePart): boolean
+			return piece.Name == "ContainerYellow"
+		end,
+	})
+	if not parts or #parts == 0 then
+		return false
+	end
+	local front = -STORE_LENGTH * scale / 2
+	local mesh = parts[1]
+	b.Layout.Named.Roof = mesh :: any
+	local glow = light(mesh :: any, Color3.fromRGB(255, 230, 190), 22)
+	glow.Brightness = 0.5
+	b.Layout.Groups.Solid = { mesh :: any }
+	b.Layout.Groups["Door-1"] = {}
+	b.Layout.Groups["Door1"] = {}
+	b.Kit.Click(mesh :: any, b.Use)
+	-- Lock plates over the door end, then the handle; their order in openParts is part of the contract.
+	for _, side in { -1, 1 } do
+		local lock = add(
+			b,
+			"Фиксатор",
+			CFrame.new(1.0 * side, 2.3, front - 0.05),
+			Vector3.new(0.4, 2.2, 0.3),
+			AMBER,
+			Enum.Material.Metal
+		)
+		table.insert(openParts, mesh :: any)
+		table.insert(openParts, lock)
+		b.Kit.Prompt(lock, Texts.cargoUnlock, b.Model.Name, b.Use, "open", tostring(if side == -1 then 1 else 2), nil)
+	end
+	local handle = add(
+		b,
+		"Открыть створки",
+		CFrame.new(0, 2.6, front - 0.1),
+		Vector3.new(0.6, 0.9, 0.3),
+		ICE,
+		Enum.Material.Neon
+	)
+	table.insert(openParts, handle)
+	b.Kit.Prompt(handle, Texts.cargoOpen, b.Model.Name, b.Use, "open", "doors", nil)
+	return true
+end
+
 local function buildCargo(b: Build, openParts: { Part }): ()
+	if buildStoreCargo(b, openParts) then
+		return
+	end
 	local tint = if b.Variant then Color3.fromRGB(200, 190, 255) else Color3.new(1, 1, 1)
 	local blue = if b.Variant then Color3.fromRGB(112, 124, 206) else Color3.fromRGB(44, 132, 190)
 	add(
@@ -186,6 +251,20 @@ local function cargoOpen(ctx: Ctx, handle: Part, instant: boolean): ()
 		Audio.at(ctx.Model, "clunk")
 	end
 	local doors: { Part } = {}
+	if layout.Groups.Solid then
+		-- No swinging doors on the store model: a flash and a burst of light from the door end instead.
+		if not instant then
+			local front = ctx.Base * CFrame.new(0, 2.3, CARGO_FRONT_STORE - 0.5)
+			sparks(ctx.Model, front, 34, ICE, 24, 8)
+			sparks(ctx.Model, front, 18, AMBER, 16, 4)
+			Audio.at(ctx.Model, "scrape")
+		end
+		local glow = layout.Named.Roof:FindFirstChildWhichIsA("PointLight")
+		if glow then
+			glow.Brightness = 2
+		end
+		return
+	end
 	for _, side in { -1, 1 } do
 		for _, piece in layout.Groups[`Door{side}`] do
 			piece.CanCollide = false

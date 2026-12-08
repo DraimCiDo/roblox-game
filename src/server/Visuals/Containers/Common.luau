@@ -182,7 +182,7 @@ local MIN_FACE_AREA = 0.4
 -- tinted by the part's own colour, so no frame, rib or corner is left as a flat colour.
 local function skinAll(model: Model, kind: string): ()
 	local settings = SKIN_KIND[kind]
-	if not settings then
+	if not settings or model:GetAttribute("Store") then
 		return
 	end
 	for _, piece in model:GetDescendants() do
