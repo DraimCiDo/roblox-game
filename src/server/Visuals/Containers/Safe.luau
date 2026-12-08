@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent.Parent.Parent.Network.Audio)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.World)
+local Assets = require(script.Parent.Assets)
 local Common = require(script.Parent.Common)
 type Build = Common.Build
 type Ctx = Common.Ctx
@@ -34,7 +35,132 @@ local YELLOW = Color3.fromRGB(255, 214, 80)
 local SAFE_FLOOR = 0.3
 local SAFE_DOOR_PIVOT = Vector3.new(-2.5, 0, -3.25)
 
+-- Builds the safe from the Creator Store model: its body and door are separate meshes, so the door swings on the
+-- real hinge edge. The dial hardware (turning handle and marker) is drawn over the door; lamps and bolts are
+-- not used. Returns false when the model is not loaded or has an unexpected shape.
+local STORE_SCALE = 1.5
+-- Measured on the model (studs, relative to its bounding box centre): hinge edge and door front centre.
+local STORE_HINGE = Vector3.new(-1.41, 0, -1.54)
+local STORE_DOOR_FRONT = Vector3.new(-0.072, 0.004, -1.772)
+
+local function buildStoreSafe(b: Build, openParts: { Part }): boolean
+	local loaded = Assets.clone("safe")
+	if not loaded then
+		return false
+	end
+	local door: MeshPart? = nil
+	local casing: MeshPart? = nil
+	for _, object in loaded:GetDescendants() do
+		if object:IsA("MeshPart") then
+			if object.Name == "Door" then
+				door = object
+			elseif object.Name == "Safe" then
+				casing = object
+			end
+		end
+	end
+	if not door or not casing then
+		loaded:Destroy()
+		return false
+	end
+	local scale = STORE_SCALE
+	local box = loaded:GetBoundingBox()
+	local center = Vector3.new(0, SAFE_FLOOR + 2 * scale, 0)
+	for _, piece in { casing, door } do
+		local relative = box:ToObjectSpace(piece.CFrame)
+		local frame = CFrame.new(center) * (relative.Rotation + relative.Position * scale)
+		piece.Size = piece.Size * scale
+		piece.CFrame = frame
+		piece.Anchored = true
+		piece.CanQuery = true
+		piece.Parent = b.Model
+		b.Layout.Rest[piece] = frame
+	end
+	loaded:Destroy()
+	add(
+		b,
+		"Цоколь",
+		CFrame.new(0, SAFE_FLOOR / 2, 0),
+		Vector3.new(6.4, SAFE_FLOOR, 6.4),
+		STEEL,
+		Enum.Material.DiamondPlate
+	)
+	join(b, "Door", door :: any)
+	local pivot = center + STORE_HINGE * scale
+	hinge(b, door :: any, pivot, Vector3.yAxis, 1.85)
+
+	local front = center + STORE_DOOR_FRONT * scale
+	b.Layout.Center = front + Vector3.new(0, 0, -0.1)
+	-- Invisible light holder just behind the door: the interior glows when it opens.
+	local cavity = add(
+		b,
+		"Проём",
+		CFrame.new(center + Vector3.new(0, 0, STORE_HINGE.Z * scale + 0.1)),
+		Vector3.new(2, 2, 0.1),
+		Color3.fromRGB(14, 18, 24),
+		Enum.Material.SmoothPlastic
+	)
+	cavity.Transparency = 1
+	cavity.CanCollide = false
+	b.Layout.Named.Cavity = cavity
+	light(cavity, Color3.fromRGB(255, 226, 170), 14)
+	b.Layout.Groups.Lamps = {}
+	b.Layout.Groups.Bolts = {}
+
+	local dialCenter = b.Layout.Center
+	local marker = add(
+		b,
+		"Метка ручки",
+		CFrame.new(dialCenter + Vector3.new(0, 0.55, -0.12)),
+		Vector3.new(0.16, 0.34, 0.08),
+		RED,
+		Enum.Material.Neon
+	)
+	marker.CanCollide = false
+	join(b, "Door", marker)
+	join(b, "Spin", marker)
+	local dial = addCylinder(b, "Ручка", dialCenter, "z", 0.3, 1.6, BRASS, Enum.Material.Metal)
+	join(b, "Door", dial)
+	for index = 0, 2 do
+		local spoke = add(
+			b,
+			"Спица",
+			CFrame.new(dialCenter + Vector3.new(0, 0, -0.25)) * CFrame.Angles(0, 0, index * math.pi / 3),
+			Vector3.new(0.14, 1.5, 0.12),
+			BRASS,
+			Enum.Material.Metal
+		)
+		join(b, "Door", spoke)
+		join(b, "Spin", spoke)
+	end
+	local hub = addCylinder(
+		b,
+		"Втулка",
+		dialCenter + Vector3.new(0, 0, -0.32),
+		"z",
+		0.2,
+		0.42,
+		STEEL,
+		Enum.Material.Metal
+	)
+	join(b, "Door", hub)
+	for _, piece in b.Layout.Groups.Door do
+		if piece ~= (door :: any) then
+			hinge(b, piece, pivot, Vector3.yAxis, 1.85)
+		end
+	end
+	-- Order matters: Opening uses openParts[3] (the dial) as the interaction point.
+	table.insert(openParts, door :: any)
+	table.insert(openParts, marker)
+	table.insert(openParts, dial)
+	b.Kit.Prompt(dial, Texts.safeTurn, b.Model.Name, b.Use, "open", nil, 9)
+	return true
+end
+
 local function buildSafe(b: Build, openParts: { Part }): ()
+	if buildStoreSafe(b, openParts) then
+		return
+	end
 	local center = Vector3.new(0.8, 2.3, -3.62)
 	b.Layout.Center = center
 	add(
