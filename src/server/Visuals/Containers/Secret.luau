@@ -16,7 +16,6 @@ local sparks = Common.sparks
 local shards = Common.shards
 local launch = Common.launch
 local flash = Common.flash
-local sign = Common.sign
 local skin = Common.skin
 local outerFace = Common.outerFace
 local TEXTURES = Common.TEXTURES
@@ -29,12 +28,9 @@ local light = Common.light
 
 local Secret = {}
 
-local RUNES = { "Ж", "Ф", "Ю", "Я" }
-local rune = 0
-
-local OBSIDIAN = Color3.fromRGB(34, 26, 58)
+local OBSIDIAN = Color3.fromRGB(92, 62, 170)
 local VIOLET = Color3.fromRGB(146, 87, 208)
-local STONE_TINT = Color3.fromRGB(170, 130, 235)
+local STONE_TINT = Color3.fromRGB(215, 185, 255)
 local VIOLET_HOT = Color3.fromRGB(228, 196, 255)
 
 -- ============ Секретный контейнер ============
@@ -67,29 +63,6 @@ local function buildSecret(b: Build, openParts: { Part }): ()
 			3,
 			STONE_TINT
 		)
-		-- A glowing rune plate on the outer face, hinged together with the panel.
-		rune += 1
-		local nx = if sx < sz then math.sign(x) else 0
-		local nz = if sx < sz then 0 else math.sign(z)
-		local plate = add(
-			b,
-			"Руна",
-			CFrame.new(x + nx * 0.17, f + h / 2, z + nz * 0.17),
-			if nx ~= 0 then Vector3.new(0.04, 2, 2) else Vector3.new(2, 2, 0.04),
-			VIOLET,
-			Enum.Material.Neon
-		)
-		plate.Transparency = 0.75
-		hinge(b, plate, pivot, axis, angle)
-		join(b, "Walls", plate)
-		join(b, "Shell", plate)
-		join(b, "Seams", plate)
-		local face = if nx == 1
-			then Enum.NormalId.Right
-			elseif nx == -1 then Enum.NormalId.Left
-			elseif nz == 1 then Enum.NormalId.Back
-			else Enum.NormalId.Front
-		sign(plate, face, RUNES[(rune - 1) % #RUNES + 1], VIOLET_HOT)
 	end
 	local edge = w / 2 - 0.15
 	wall(edge, 0, 0.3, w, Vector3.new(w / 2, f, 0), Vector3.zAxis, -math.pi / 2)

@@ -38,7 +38,12 @@ local SAFE_DOOR_PIVOT = Vector3.new(-2.5, 0, -3.25)
 -- Builds the safe from the Creator Store model: its body and door are separate meshes, so the door swings on the
 -- real hinge edge. The dial hardware (turning handle and marker) is drawn over the door; lamps and bolts are
 -- not used. Returns false when the model is not loaded or has an unexpected shape.
-local STORE_SCALE = 1.5
+local STORE_SCALE = 1.25
+-- The model is plain grey; bright cartoon colours make it readable in the dim hall.
+local STORE_BODY = Color3.fromRGB(52, 132, 232)
+local STORE_DOOR = Color3.fromRGB(255, 190, 60)
+local DIAL_DARK = Color3.fromRGB(34, 44, 62)
+local DIAL_LIGHT = Color3.fromRGB(250, 250, 250)
 -- Measured on the model (studs, relative to its bounding box centre): hinge edge and door front centre.
 local STORE_HINGE = Vector3.new(-1.41, 0, -1.54)
 local STORE_DOOR_FRONT = Vector3.new(-0.072, 0.004, -1.772)
@@ -73,6 +78,7 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 		piece.CFrame = frame
 		piece.Anchored = true
 		piece.CanQuery = true
+		piece.Color = if piece == door then STORE_DOOR else STORE_BODY
 		piece.Parent = b.Model
 		b.Layout.Rest[piece] = frame
 	end
@@ -119,7 +125,7 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 	marker.CanCollide = false
 	join(b, "Door", marker)
 	join(b, "Spin", marker)
-	local dial = addCylinder(b, "Ручка", dialCenter, "z", 0.3, 1.6, BRASS, Enum.Material.Metal)
+	local dial = addCylinder(b, "Ручка", dialCenter, "z", 0.3, 1.6, DIAL_DARK, Enum.Material.Metal)
 	join(b, "Door", dial)
 	for index = 0, 2 do
 		local spoke = add(
