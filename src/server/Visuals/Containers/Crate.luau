@@ -192,8 +192,9 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 		)
 		join(b, `Lock{index}`, plate)
 		local interaction = b.Kit.Prompt(band, Texts.crateBreak, b.Model.Name, b.Use, "open", tostring(index), 7)
-		interaction.KeyboardKeyCode = if index % 2 == 1 then Enum.KeyCode.E else Enum.KeyCode.F
-		interaction.GamepadKeyCode = if index % 2 == 1 then Enum.KeyCode.ButtonX else Enum.KeyCode.ButtonY
+		-- One key for every clamp: with default exclusivity only the nearest prompt is shown, and a second key could show a prompt whose key did nothing.
+		interaction.KeyboardKeyCode = Enum.KeyCode.E
+		interaction.GamepadKeyCode = Enum.KeyCode.ButtonX
 	end
 end
 
