@@ -6,7 +6,6 @@
 -- Если модель не загрузилась или отключена, World использует встроенную процедурную модель предмета.
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -142,7 +141,7 @@ local function load(kind: string, assetId: number): ()
 			local template = prepare(loaded, definition.Size)
 			if template then
 				template.Name = kind
-				template.Parent = ServerStorage:FindFirstChild("ItemTemplates")
+				template.Parent = ReplicatedStorage:FindFirstChild("ItemTemplates")
 				templates[kind] = template
 				return
 			end
@@ -159,9 +158,10 @@ function ItemAssets.preload(): ()
 	if Workspace:GetAttribute("UseStoreModels") == false then
 		return
 	end
+	-- Replicated so UI icons (client ViewportFrames) draw the same models as the world; they are visual parts only.
 	local folder = Instance.new("Folder")
 	folder.Name = "ItemTemplates"
-	folder.Parent = ServerStorage
+	folder.Parent = ReplicatedStorage
 	local delay = 0
 	for kind, assetId in ASSETS do
 		task.delay(delay, load, kind, assetId)
