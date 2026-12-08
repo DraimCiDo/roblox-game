@@ -108,6 +108,10 @@ local function migrate(saved: any): Types.PlayerData
 		DailyLogic.fromLegacy(saved)
 		saved.Version = 5
 	end
+	-- v6 adds Pipes (pipe repair job progress); reconcile below fills it in.
+	if saved.Version < 6 then
+		saved.Version = 6
+	end
 	return TableUtil.reconcile(saved, Config.DefaultData) :: Types.PlayerData
 end
 

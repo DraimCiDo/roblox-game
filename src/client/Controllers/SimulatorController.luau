@@ -20,6 +20,7 @@ local Dial = require(script.Parent.Parent.UI.Screens.Dial)
 local Inventory = require(script.Parent.Parent.UI.Screens.Inventory)
 local Loot = require(script.Parent.Parent.UI.Screens.Loot)
 local MopScreen = require(script.Parent.Parent.UI.Screens.Mop)
+local PipesScreen = require(script.Parent.Parent.UI.Screens.Pipes)
 local Perks = require(script.Parent.Parent.UI.Screens.Perks)
 local Showcase = require(script.Parent.Parent.UI.Screens.Showcase)
 local Settings = require(script.Parent.Parent.UI.Screens.Settings)
@@ -77,6 +78,7 @@ local function fingerprint(data: Types.View): string
 		tostring(data.RemainingLoot),
 		`{data.Daily.Day}.{data.Daily.Claimed}.{table.concat(data.Daily.Rewards, ",")}`,
 		tostring(data.Mop.Spots),
+		tostring(data.Pipes.Fixed),
 	}
 	for _, item in data.Inventory do
 		table.insert(parts, `{item.Id}:{item.Quality}`)
@@ -97,6 +99,9 @@ local function fingerprint(data: Types.View): string
 	end
 	for _, key in sortedKeys(data.Mop.Upgrades) do
 		table.insert(parts, `mop.{key}#{data.Mop.Upgrades[key]}`)
+	end
+	for _, key in sortedKeys(data.Pipes.Upgrades) do
+		table.insert(parts, `pipes.{key}#{data.Pipes.Upgrades[key]}`)
 	end
 	return table.concat(parts, "|")
 end
@@ -206,6 +211,8 @@ local function refresh(preserveScroll: boolean?): ()
 		Settings.render(data)
 	elseif key == "mop" then
 		MopScreen.render(data)
+	elseif key == "pipes" then
+		PipesScreen.render(data)
 	elseif key == "shop" then
 		Shop.render(data)
 	elseif key == "dial" then
