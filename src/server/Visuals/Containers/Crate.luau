@@ -20,15 +20,12 @@ local shards = Common.shards
 local add = Common.add
 local join = Common.join
 local hinge = Common.hinge
-local skin = Common.skin
 local outerFace = Common.outerFace
-local TEXTURES = Common.TEXTURES
 
 local Crate = {}
 
 local WOOD = { Color3.fromRGB(196, 140, 82), Color3.fromRGB(178, 124, 72), Color3.fromRGB(214, 158, 96) }
 local WOOD_DARK = Color3.fromRGB(122, 82, 50)
-local NAIL = Color3.fromRGB(70, 74, 84)
 
 -- ============ Деревянный ящик ============
 
@@ -36,12 +33,23 @@ local CRATE_WIDTH = 6
 local CRATE_HEIGHT = 4
 local CRATE_FLOOR = 0.14
 
+local PICTURE = "rbxassetid://2603095995"
+
+-- Stretches the crate face picture over one whole face of a slab.
+local function picture(piece: Part, face: Enum.NormalId, tint: Color3): ()
+	local decal = Instance.new("Decal")
+	decal.Name = "Текстура"
+	decal.Texture = PICTURE
+	decal.Face = face
+	decal.Color3 = tint
+	decal.Parent = piece
+end
+
 local function buildCrate(b: Build, openParts: { Part }): ()
 	local w, h, f = CRATE_WIDTH, CRATE_HEIGHT, CRATE_FLOOR
-	local rows = 5
-	local plank = h / rows
 	add(b, "Корпус", CFrame.new(0, f / 2, 0), Vector3.new(w, f, w), WOOD_DARK, Enum.Material.WoodPlanks)
 
+	-- One slab per wall carrying the store crate's face picture (frame and diagonal board are part of the image).
 	local function wall(
 		x: number,
 		z: number,
@@ -51,79 +59,12 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 		axis: Vector3,
 		angle: number
 	)
-		for row = 1, rows do
-			local size = if alongZ then Vector3.new(0.3, plank - 0.04, long) else Vector3.new(long, plank - 0.04, 0.3)
-			local piece = add(
-				b,
-				"Доска",
-				CFrame.new(x, f + plank * (row - 0.5), z),
-				size,
-				WOOD[row % 3 + 1],
-				Enum.Material.WoodPlanks
-			)
-			hinge(b, piece, pivot, axis, angle)
-			join(b, "Walls", piece)
-			skin(
-				piece,
-				TEXTURES.wood,
-				{ outerFace(if alongZ then math.sign(x) else 0, if alongZ then 0 else math.sign(z)) },
-				3
-			)
-		end
-		-- Diagonal brace and corner nails, hinged together with the wall.
-		local nx = if alongZ then math.sign(x) else 0
-		local nz = if alongZ then 0 else math.sign(z)
-		local function deco(
-			name: string,
-			frame: CFrame,
-			size: Vector3,
-			color: Color3,
-			material: Enum.Material,
-			round: boolean?
-		)
-			local extra = add(b, name, frame, size, color, material)
-			if round then
-				extra.Shape = Enum.PartType.Cylinder
-			end
-			hinge(b, extra, pivot, axis, angle)
-			join(b, "Walls", extra)
-		end
-		local mid = Vector3.new(x + nx * 0.2, f + h / 2, z + nz * 0.2)
-		if alongZ then
-			deco(
-				"Раскос",
-				CFrame.new(mid) * CFrame.Angles(0.62, 0, 0),
-				Vector3.new(0.12, 0.45, 4.6),
-				WOOD_DARK,
-				Enum.Material.Wood
-			)
-		else
-			deco(
-				"Раскос",
-				CFrame.new(mid) * CFrame.Angles(0, 0, 0.62),
-				Vector3.new(long - 1, 0.45, 0.12),
-				WOOD_DARK,
-				Enum.Material.Wood
-			)
-		end
-		for _, up in { 0.18, h - 0.18 } do
-			for _, along in { -1, 1 } do
-				local at = Vector3.new(x + nx * 0.2, f + up, z + nz * 0.2)
-					+ (
-						if alongZ
-							then Vector3.new(0, 0, along * (long / 2 - 0.3))
-							else Vector3.new(along * (long / 2 - 0.3), 0, 0)
-					)
-				deco(
-					"Гвоздь",
-					CFrame.new(at),
-					if alongZ then Vector3.new(0.08, 0.2, 0.2) else Vector3.new(0.2, 0.2, 0.08),
-					NAIL,
-					Enum.Material.Metal,
-					alongZ
-				)
-			end
-		end
+		local size = if alongZ then Vector3.new(0.3, h, long) else Vector3.new(long, h, 0.3)
+		local piece = add(b, "Доска", CFrame.new(x, f + h / 2, z), size, WOOD[2], Enum.Material.WoodPlanks)
+		hinge(b, piece, pivot, axis, angle)
+		join(b, "Walls", piece)
+		local face = outerFace(if alongZ then math.sign(x) else 0, if alongZ then 0 else math.sign(z))
+		picture(piece, face, if b.Variant then ICE:Lerp(Color3.new(1, 1, 1), 0.5) else Color3.new(1, 1, 1))
 	end
 	local edge = w / 2 - 0.15
 	wall(edge, 0, w, true, Vector3.new(w / 2, f, 0), Vector3.zAxis, -math.pi / 2)
@@ -145,29 +86,16 @@ local function buildCrate(b: Build, openParts: { Part }): ()
 		end
 	end
 
-	for index = 1, 5 do
-		local lid = add(
-			b,
-			"Крышка",
-			CFrame.new((index - 3) * 1.2, f + h + 0.08, 0),
-			Vector3.new(1.14, 0.16, w),
-			WOOD[index % 3 + 1],
-			Enum.Material.WoodPlanks
-		)
-		skin(lid, TEXTURES.wood, { Enum.NormalId.Top }, 3)
-		join(b, "Lid", lid)
-	end
-	for _, z in { -1.9, 1.9 } do
-		local batten = add(
-			b,
-			"Планка",
-			CFrame.new(0, f + h + 0.22, z),
-			Vector3.new(w, 0.12, 0.45),
-			WOOD_DARK,
-			Enum.Material.Wood
-		)
-		join(b, "Lid", batten)
-	end
+	local lid = add(
+		b,
+		"Крышка",
+		CFrame.new(0, f + h + 0.08, 0),
+		Vector3.new(w, 0.16, w),
+		WOOD[2],
+		Enum.Material.WoodPlanks
+	)
+	picture(lid, Enum.NormalId.Top, if b.Variant then ICE:Lerp(Color3.new(1, 1, 1), 0.5) else Color3.new(1, 1, 1))
+	join(b, "Lid", lid)
 
 	local metal = if b.Variant then ICE else IRON
 	local spots = { { -1.5, -1 }, { 1.5, -1 }, { -1.5, 1 }, { 1.5, 1 } }

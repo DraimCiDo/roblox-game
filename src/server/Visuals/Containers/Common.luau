@@ -111,11 +111,10 @@ end
 -- visible faces of parts: MaterialVariant maps cannot be set from game scripts.
 local TEXTURES = {
 	kraft = "rbxassetid://13320224440",
-	wood = "rbxassetid://4608235913",
+	wood = "rbxassetid://6090256180",
 	steel = "rbxassetid://111322569334929",
 	plate = "rbxassetid://9998731776",
 	cargo = "rbxassetid://15272722866",
-	stone = "rbxassetid://132843318255638",
 }
 
 -- Tiles `texture` over `faces` of a block part; `tint` multiplies the image colour.
@@ -167,7 +166,7 @@ local SKIN_KIND: { [string]: { Main: string, Studs: number } } = {
 	crate = { Main = TEXTURES.wood, Studs = 3 },
 	safe = { Main = TEXTURES.steel, Studs = 3 },
 	cargo = { Main = TEXTURES.cargo, Studs = 4 },
-	secret = { Main = TEXTURES.stone, Studs = 3 },
+	secret = { Main = TEXTURES.plate, Studs = 3 },
 }
 local FACES = {
 	Enum.NormalId.Top,
@@ -200,7 +199,7 @@ local function skinAll(model: Model, kind: string): ()
 		end
 		local done: { [Enum.NormalId]: boolean } = {}
 		for _, layer in piece:GetChildren() do
-			if layer:IsA("Texture") then
+			if layer:IsA("Texture") or layer:IsA("Decal") then
 				done[layer.Face] = true
 			end
 		end
@@ -228,7 +227,7 @@ end
 -- Fades the textures of a part together with the part itself.
 local function fadeSkin(piece: BasePart, duration: number): ()
 	for _, layer in piece:GetChildren() do
-		if layer:IsA("Texture") then
+		if layer:IsA("Texture") or layer:IsA("Decal") then
 			if duration <= 0 then
 				layer.Transparency = 1
 			else

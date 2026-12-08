@@ -62,7 +62,7 @@ local function buildSecret(b: Build, openParts: { Part }): ()
 		b.Kit.Click(piece, b.Use)
 		skin(
 			piece,
-			TEXTURES.stone,
+			TEXTURES.plate,
 			{ outerFace(if sx < sz then math.sign(x) else 0, if sx < sz then 0 else math.sign(z)) },
 			3,
 			STONE_TINT
@@ -99,7 +99,7 @@ local function buildSecret(b: Build, openParts: { Part }): ()
 
 	local lid =
 		add(b, "Крышка", CFrame.new(0, f + h + 0.15, 0), Vector3.new(w, 0.3, w), OBSIDIAN, Enum.Material.Slate)
-	skin(lid, TEXTURES.stone, { Enum.NormalId.Top }, 3, STONE_TINT)
+	skin(lid, TEXTURES.plate, { Enum.NormalId.Top }, 3, STONE_TINT)
 	join(b, "Shell", lid)
 	b.Layout.Named.Lid = lid
 	b.Kit.Click(lid, b.Use)
