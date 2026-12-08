@@ -44,10 +44,18 @@ MopJob.Reward = {
 }
 
 MopJob.Spots = {
-	{ Key = "normal", Chunks = 10, Passes = 2, Reward = 1, Chance = 0 },
-	{ Key = "big", Chunks = 16, Passes = 2, Reward = 1.5, Chance = 20 },
-	{ Key = "stubborn", Chunks = 10, Passes = 4, Reward = 1.3, Chance = 20, Tint = Color3.fromRGB(70, 48, 30) },
-	{ Key = "rush", Chunks = 8, Passes = 2, Reward = 2, Chance = 15, Seconds = 20 },
+	{ Key = "normal", Chunks = 10, Passes = 1, Reward = 1, Chance = 0 },
+	{ Key = "big", Chunks = 16, Passes = 1, Reward = 1.5, Chance = 20 },
+	{ Key = "stubborn", Chunks = 10, Passes = 2, Reward = 1.3, Chance = 20, Tint = Color3.fromRGB(70, 48, 30) },
+	{
+		Key = "rush",
+		Chunks = 8,
+		Passes = 1,
+		Reward = 2,
+		Chance = 15,
+		Seconds = 20,
+		Tint = Color3.fromRGB(176, 112, 52),
+	},
 } :: { SpotKind }
 
 -- The mop gets dirty after this many spots and scrubs at DirtyFactor until rinsed in the stand bucket.

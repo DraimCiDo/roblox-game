@@ -188,7 +188,7 @@ return {
 	mopMaxBonus = "Максимальная прибавка",
 	mopDirtyHint = "Швабра грязная: прополощите в ведре у стойки",
 	mopFarHint = "Вернитесь к стойке, иначе серия сгорит",
-	mopSpotHint = "Идите к метке грязи",
+	mopSpotHint = "Идите к метке и ходите по пятну туда-обратно",
 	mopTotal = "Вымыто пятен: {spots}",
 	mopNextMilestone = "Следующая веха: {spots} пятен · {reward}",
 	mopAllMilestones = "Все вехи пройдены",
