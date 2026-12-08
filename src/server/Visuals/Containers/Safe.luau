@@ -133,7 +133,7 @@ local function buildStoreSafe(b: Build, openParts: { Part }): boolean
 			"Спица",
 			CFrame.new(dialCenter + Vector3.new(0, 0, -0.25)) * CFrame.Angles(0, 0, index * math.pi / 3),
 			Vector3.new(0.14, 1.5, 0.12),
-			BRASS,
+			DIAL_LIGHT,
 			Enum.Material.Metal
 		)
 		join(b, "Door", spoke)
