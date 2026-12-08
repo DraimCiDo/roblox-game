@@ -5,6 +5,8 @@ return {
 	-- Minimum pause between two actions of one player.
 	ActionInterval = 0.14,
 	GalleryInterval = 10,
+	-- Test admin panel: these UserIds (and every player in Studio) may use it. Checked on the server only.
+	Admins = { 2938679255 },
 	-- Daily reward play time: counted while the player moved or acted within ActiveWindow seconds.
 	-- Moving less than MoveDistance studs is not movement; one tick adds at most MaxTickSeconds.
 	Playtime = { ActiveWindow = 60, MoveDistance = 1, MaxTickSeconds = 2 },
