@@ -1,7 +1,10 @@
 --!strict
+-- Loads item models from the Creator Store (list in docs/ITEMS.md). Needs the experience setting
+-- "Allow Loading Third Party Assets" (AssetService:LoadAssetAsync); otherwise every load fails and the built-in
+-- models are used.
 -- Загружает модели предметов из Creator Store (список в docs/ITEMS.md) и готовит их к использованию в игре.
 -- Если модель не загрузилась или отключена, World использует встроенную процедурную модель предмета.
-local InsertService = game:GetService("InsertService")
+local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
@@ -19,7 +22,7 @@ local ASSETS: { [string]: number } = {
 	bell = 105506946654233,
 	bowl = 119461172048939,
 	painting = 5109258069,
-	fish = 98987557964407,
+	fish = 136432719571800,
 	dumbbell = 75044615870183,
 	brush = 18640720106,
 	parcel = 73021519290782,
@@ -32,8 +35,8 @@ local ASSETS: { [string]: number } = {
 	fan = 12301053735,
 	trophy = 1331624495,
 	rockart = 8778226356,
-	radio = 13713791106,
-	camera = 9239732180,
+	radio = 10838261266,
+	camera = 13083487307,
 	gold = 133071893713929,
 	dollars = 8835683505,
 	gpu = 117729454919542,
@@ -43,7 +46,16 @@ local ASSETS: { [string]: number } = {
 	console = 10624070448,
 	phone = 11428924945,
 	davinci = 13018552064,
-	bomb = 5033685541,
+	bomb = 99303931506032,
+	rover = 10548208137,
+	coupe = 592583102,
+	robot = 977950112,
+	crateGem = 121902105720611,
+	diamond = 76729253900643,
+	core = 94882963883504,
+	concept = 3034409519,
+	anomaly = 130817929237929,
+	prism = 102197465514279,
 }
 
 local ItemAssets = {}
@@ -125,7 +137,7 @@ end
 local function load(kind: string, assetId: number): ()
 	local definition = Catalog.Items[kind]
 	for attempt = 1, ATTEMPTS do
-		local ok, loaded = pcall(InsertService.LoadAsset, InsertService, assetId)
+		local ok, loaded = pcall(AssetService.LoadAssetAsync, AssetService, assetId)
 		if ok and loaded then
 			local template = prepare(loaded, definition.Size)
 			if template then
@@ -141,10 +153,10 @@ local function load(kind: string, assetId: number): ()
 	warn(`[ItemAssets] Failed to load the model «{definition.Name}» ({assetId}), using the built-in one`)
 end
 
--- Запускает фоновую загрузку моделей из Creator Store. Выключено по умолчанию: игра использует встроенные
--- детализированные модели (Shared/ItemModels). Включить: атрибут Workspace.UseStoreModels = true.
+-- Starts loading the Creator Store models in the background. On by default; items whose model fails to
+-- load keep the built-in model (Shared/ItemModels). Turn off: Workspace attribute UseStoreModels = false.
 function ItemAssets.preload(): ()
-	if Workspace:GetAttribute("UseStoreModels") ~= true then
+	if Workspace:GetAttribute("UseStoreModels") == false then
 		return
 	end
 	local folder = Instance.new("Folder")
