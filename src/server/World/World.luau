@@ -283,15 +283,6 @@ function World.Near(player: Player, stationPart: BasePart, range: number): boole
 	return position ~= nil and (position - stationPart.Position).Magnitude <= range
 end
 
-function World.InPad(plot: Plot, player: Player): boolean
-	local position = World.Position(player)
-	if not position then
-		return false
-	end
-	local offset = plot.Pad:PointToObjectSpace(position)
-	return math.abs(offset.X) <= 9.5 and math.abs(offset.Z) <= 9.5 and offset.Y >= -2 and offset.Y <= 13
-end
-
 function World.RecoverFromShaft(player: Player, plots: { Plot }): ()
 	local position = World.Position(player)
 	local character = player.Character
@@ -481,7 +472,7 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 		plot.VisualState = visual
 		for _, child in model:GetDescendants() do
 			if child:IsA("ProximityPrompt") then
-				child.Enabled = order.Stage == "sealed"
+				child.Enabled = order.Stage == "sealed" and child:GetAttribute("Spent") ~= true
 			elseif child:IsA("ClickDetector") then
 				child.MaxActivationDistance = if order.Stage == "sealed" then 10 else 0
 			end

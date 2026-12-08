@@ -19,6 +19,8 @@ local addCylinder = Common.addCylinder
 local join = Common.join
 local hinge = Common.hinge
 local light = Common.light
+local skin = Common.skin
+local TEXTURES = Common.TEXTURES
 
 local Safe = {}
 
@@ -43,7 +45,15 @@ local function buildSafe(b: Build, openParts: { Part }): ()
 		STEEL,
 		Enum.Material.DiamondPlate
 	)
-	add(b, "Корпус", CFrame.new(0, 2.25, 0), Vector3.new(6, 3.9, 6), SAFE_BODY, Enum.Material.Metal)
+	local casing =
+		add(b, "Корпус", CFrame.new(0, 2.25, 0), Vector3.new(6, 3.9, 6), SAFE_BODY, Enum.Material.Metal)
+	skin(
+		casing,
+		TEXTURES.steel,
+		{ Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Back, Enum.NormalId.Top },
+		3,
+		SAFE_BODY:Lerp(Color3.new(1, 1, 1), 0.35)
+	)
 	for _, rib in { 0.9, 1.5, 2.1 } do
 		add(b, "Ребро", CFrame.new(0, 4.22, rib - 0.4), Vector3.new(5.4, 0.1, 0.3), STEEL, Enum.Material.Metal)
 	end
@@ -105,6 +115,7 @@ local function buildSafe(b: Build, openParts: { Part }): ()
 		SAFE_DOOR,
 		Enum.Material.Metal
 	)
+	skin(door, TEXTURES.steel, { Enum.NormalId.Front }, 3, SAFE_DOOR:Lerp(Color3.new(1, 1, 1), 0.35))
 	table.insert(openParts, door)
 	join(b, "Door", door)
 	local panel = add(
@@ -115,6 +126,7 @@ local function buildSafe(b: Build, openParts: { Part }): ()
 		SAFE_BODY,
 		Enum.Material.DiamondPlate
 	)
+	skin(panel, TEXTURES.plate, { Enum.NormalId.Front }, 2.7)
 	join(b, "Door", panel)
 
 	local marker = add(

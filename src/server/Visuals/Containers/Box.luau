@@ -21,6 +21,9 @@ local add = Common.add
 local join = Common.join
 local hinge = Common.hinge
 local light = Common.light
+local skin = Common.skin
+local outerFace = Common.outerFace
+local TEXTURES = Common.TEXTURES
 
 local Box = {}
 
@@ -83,6 +86,7 @@ local function buildBox(b: Build): ()
 		-- Corrugation slats and a dark bottom rim give the flat wall a cartoon cardboard read.
 		local nx = if sx < sz then math.sign(x) else 0
 		local nz = if sx < sz then 0 else math.sign(z)
+		skin(piece, TEXTURES.kraft, { outerFace(nx, nz) }, 2.5)
 		local fractions = if nz == -1 then { 0.04, 0.12, 0.88 } else { 0.04, 0.22, 0.5, 0.78 }
 		for _, fraction in fractions do
 			local size = if nx ~= 0 then Vector3.new(0.04, 0.16, sz - 0.5) else Vector3.new(sx - 0.5, 0.16, 0.04)
@@ -142,6 +146,7 @@ local function buildBox(b: Build): ()
 			Enum.Material.Fabric
 		)
 		hinge(b, flap, Vector3.new(side * w / 2, f + h, 0), Vector3.zAxis, -side * 2)
+		skin(flap, TEXTURES.kraft, { Enum.NormalId.Top }, 2.5)
 		b.Layout.Named[if side == -1 then "FlapLeft" else "FlapRight"] = flap
 		join(b, "Flaps", flap)
 		b.Kit.Click(flap, b.Use)
