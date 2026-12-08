@@ -396,9 +396,11 @@ function Pipes.Start(hall: Vector3, floor: number, notice: (Player, string) -> (
 		elapsed = 0
 		for player, worker in workers do
 			local root = rootOf(player)
-			if worker.Wrench.Parent ~= player.Character or not root then
-				stop(player)
-			elseif (root.Position - station.Position).Magnitude > P.MaxDistance then
+			if
+				worker.Wrench.Parent ~= player.Character
+				or not root
+				or (root.Position - station.Position).Magnitude > P.MaxDistance
+			then
 				stop(player)
 			elseif worker.OpenedAt then
 				if now() - worker.OpenedAt > P.TaskSeconds or flat(root.Position - worker.Center) > P.AnswerRange then
