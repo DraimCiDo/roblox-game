@@ -26,7 +26,15 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Edit(./Packages/**)",
-      "Edit(./ServerPackages/**)"
+      "Edit(./ServerPackages/**)",
+      "Read(./Packages/**)",
+      "Read(./ServerPackages/**)",
+      "Read(./DevPackages/**)",
+      "Read(./assets/**)",
+      "Read(./sourcemap.json)",
+      "Read(./**/*.rbxl)",
+      "Read(./**/*.rbxlx)",
+      "Read(./build/**)"
     ]
   },
   "enableAllProjectMcpServers": false
