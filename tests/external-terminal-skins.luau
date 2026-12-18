@@ -9,6 +9,7 @@ local serde = require("@lune/serde")
 local Skins = luau.load(fs.readFile("src/server/World/ExternalTerminalSkins.luau"), {
 	environment = {
 		Instance = rb.Instance,
+		Font = rb.Font,
 		Enum = rb.Enum,
 		Vector2 = rb.Vector2,
 		Color3 = rb.Color3,

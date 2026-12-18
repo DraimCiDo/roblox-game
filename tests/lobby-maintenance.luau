@@ -107,6 +107,33 @@ assert(not physical.checkWorld(world, layout()))
 obstruct = false
 gap = true
 assert(not physical.checkWorld(world, layout()))
+local compactLayout = layout()
+compactLayout.Bays[1].Width = 6
+assert(not survey.validate(compactLayout, yes, yes), "6-stud fixture must be explicitly opted in")
+compactLayout.Bays[1].Compact = true
+assert(survey.validate(compactLayout, yes, yes))
+compactLayout.Bays[1].Width = 8
+assert(not survey.validate(compactLayout, yes, yes), "do not accept arbitrary widths")
+compactLayout.Bays[1].Width = 6
+local compactQueries = {}
+local compactWorld = table.clone(world)
+compactWorld.GetPartBoundsInBox = function(_, frame, sz)
+	if frame.X < -20 then
+		if math.abs(sz.Z - 1.50) < 0.001 then
+			compactQueries.lower = sz.X
+		end
+		if math.abs(sz.Z - 1.55) < 0.001 then
+			compactQueries.upper = sz.X
+		end
+		if math.abs(sz.Z - 3.70) < 0.001 then
+			compactQueries.walk = sz.X
+		end
+	end
+	return {}
+end
+gap = false
+assert(physical.checkWorld(compactWorld, compactLayout))
+assert(compactQueries.lower == 6 and compactQueries.upper == 6 and compactQueries.walk == 16)
 local status = {}
 local leases = pool.new(2, function(i, s)
 	status[i] = s
@@ -158,6 +185,29 @@ local art = run("src/server/Visuals/LobbyFixtures.luau", {
 		return texts
 	end,
 })
+-- At multiple orientations every render primitive must be inside the actual six-stud fitting envelope.
+for _, angle in { 0, math.pi / 4, math.pi / 2 } do
+	local root = R.Instance.new("Folder")
+	local foot = cf(120, 1.5, 82) * R.CFrame.Angles(0, angle, 0)
+	local compact = art.pipe(root, foot, 6, 2)
+	local tags = {}
+	local count = 0
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") then
+			count += 1
+			local f = foot:ToObjectSpace(p.CFrame)
+			local h = p.Size / 2
+			local ex = math.abs(f.XVector.X) * h.X + math.abs(f.YVector.X) * h.Y + math.abs(f.ZVector.X) * h.Z
+			assert(math.abs(f.X) + ex < 3, p.Name .. " protrudes outside compact frame")
+			if p.Name == "EnamelTag" then
+				table.insert(tags, { f.Y, h.Y })
+			end
+		end
+	end
+	assert(count == 51 and #tags == 2 and math.abs(tags[1][1] - tags[2][1]) > tags[1][2] + tags[2][2] + 0.12)
+	assert(math.abs(foot:PointToObjectSpace(compact.Anchor.CFrame.Position).Y - 3.15) < 0.001)
+	root:Destroy()
+end
 local localProfile = { Layout = nil }
 local runtimeRoot = R.Instance.new("Folder")
 runtimeRoot.Name = "TestRuntime"

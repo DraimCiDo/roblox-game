@@ -90,7 +90,7 @@ local function textScreen(panel: Part, title: string, accent: Color3, stacked: b
 	label.Position = UDim2.fromScale(0.105, 0.07)
 	label.Size = UDim2.fromScale(0.85, 0.86)
 	label.TextColor3 = WHITE
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Font.fromEnum(Enum.Font.GothamBold)
 	label.TextScaled = true
 	label.TextWrapped = true
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -293,6 +293,7 @@ function Skins.mount(owner: Model, anchor: BasePart, kind: Kind, title: string, 
 	end
 	local model = Instance.new("Model")
 	model.Name = name
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("TerminalSkinRevision", REVISION)
 	local link = Instance.new("ObjectValue")
 	link.Name = "StationMarker"

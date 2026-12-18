@@ -103,7 +103,9 @@ function Art.pipe(parent: Instance, foot: CFrame, width: number, index: number):
 	): Part
 		return beam(m, name, cf(x1, y1, z1).Position, cf(x2, y2, z2).Position, d, c)
 	end
-	local half = width / 2 - 0.42
+	-- Compact cassette: fit between existing signal lights, not on top of them.
+	local compact = width == 6
+	local half = width / 2 - (if compact then 0.57 else 0.42)
 	for line, y in { 12.2, 13.33 } do
 		local d = if line == 1 then 0.62 else 0.32
 		pipe("Main", -half, y, -0.65, half, y, -0.65, d, if line == 1 then enamel else steel)
@@ -155,10 +157,26 @@ function Art.pipe(parent: Instance, foot: CFrame, width: number, index: number):
 			pipe("Spoke", 0, 3.15, -1.19, 0.54 * math.cos(a), 3.15 + 0.54 * math.sin(a), -1.19, 0.09, steel)
 		end
 	end
-	local status = board(m, cf(-half * 0.42, 4.65, -0.16), 2.85, 0.56, Texts.healthy, teal)
-	board(m, cf(half * 0.45, 3.78, -0.17), 3.5, 0.49, string.format("→  %s  %02d", Texts.line, index), enamel)
-	local lamp =
-		part(m, "StateLens", v(0.27, 0.27, 0.15), cf(-half * 0.42 - 1.65, 4.65, -0.19), teal, Enum.Material.Neon)
+	-- Stack the two plates on the compact rail. Keep letter size, wheel and interaction height unchanged.
+	local statusX = if compact then 0.55 else -half * 0.42
+	local idX = if compact then 0.75 else half * 0.45
+	local status = board(m, cf(statusX, 4.65, -0.16), 2.85, 0.56, Texts.healthy, teal)
+	board(
+		m,
+		cf(idX, if compact then 5.42 else 3.78, -0.17),
+		3.5,
+		0.49,
+		string.format("→  %s  %02d", Texts.line, index),
+		enamel
+	)
+	local lamp = part(
+		m,
+		"StateLens",
+		v(0.27, 0.27, 0.15),
+		cf(if compact then statusX + 1.65 else statusX - 1.65, 4.65, -0.19),
+		teal,
+		Enum.Material.Neon
+	)
 	local outlet = Instance.new("Attachment")
 	outlet.Name = "ServiceOutlet"
 	outlet.CFrame = anchor.CFrame:ToObjectSpace(cf(0.28, 3.15, -1.19))

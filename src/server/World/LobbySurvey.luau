@@ -1,7 +1,7 @@
 --!strict
 local Survey = {}
 export type Area = { Frame: CFrame, Width: number, Depth: number }
-export type Bay = { Foot: CFrame, Width: number }
+export type Bay = { Foot: CFrame, Width: number, Compact: boolean? }
 export type Layout = {
 	Tools: CFrame,
 	Cleaning: CFrame,
@@ -89,7 +89,9 @@ function Survey.validate(l: any, wall: (CFrame, number) -> boolean, clear: (Area
 		table.insert(protected, a)
 	end
 	local function place(f: CFrame, w: number, d: number, z: number, isWall: boolean): boolean
-		local box = rect(f, w, d, z)
+		-- A shorter appliance does not buy a narrower access route.
+		local routeWidth = if isWall and w == 6 then 16 else w
+		local box = rect(f, routeWidth, d, z)
 		if math.abs(f.Position.Y - l.Tools.Position.Y) > 0.35 then
 			return false
 		end
@@ -103,7 +105,7 @@ function Survey.validate(l: any, wall: (CFrame, number) -> boolean, clear: (Area
 				return false
 			end
 		end
-		local walk = if isWall then rect(f, w, 3.70, -3.80) else box
+		local walk = if isWall then rect(f, routeWidth, 3.70, -3.80) else box
 		if not clear(walk) or (isWall and not wall(f, w)) then
 			return false
 		end
@@ -117,7 +119,7 @@ function Survey.validate(l: any, wall: (CFrame, number) -> boolean, clear: (Area
 		if
 			type(b) ~= "table"
 			or not flatFrame(b.Foot)
-			or not size(b.Width, 10, 26)
+			or not ((b.Compact == true and b.Width == 6) or (b.Compact == nil and size(b.Width, 10, 26)))
 			or (b.Foot.Position - l.Tools.Position).Magnitude > 48
 			or not place(b.Foot, b.Width, 5.3, -2.80, true)
 		then
