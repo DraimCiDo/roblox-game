@@ -92,7 +92,9 @@ for _, name in
 do
 	gameplay[name] = name
 end
-for _, name in { "World", "Hall", "ItemAssets", "ExternalScene", "ExternalStorage", "ExternalCollections" } do
+for _, name in
+	{ "World", "Hall", "ItemAssets", "ExternalScene", "ExternalStorage", "ExternalCollections", "ExternalMaintenance" }
+do
 	world[name] = name
 end
 config.Rules = "Rules"
@@ -190,6 +192,9 @@ use("display", "small-id", false, "01")
 use("display", "small-id", false, "7")
 use("removeDisplay", nil, false, "8")
 use("sell", "small-id", false)
+for _, job in { "pipeDone", "pipeCancel", "pipeUpgrade", "mopUpgrade" } do
+	use(job, "x", false)
+end
 use("shopBuy", "paid-id", false)
 use("quickSell", nil, false)
 assert(updates == 0 and #inventoryCalls == 0)

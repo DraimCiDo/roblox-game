@@ -100,7 +100,7 @@ end
 
 -- Puts a mop into the character's hands: welded to the root so the head always slides on the floor.
 -- Returns the model and the head part, whose position the server reads while cleaning.
-function Mop.equip(character: Model): (Model?, Part?)
+function Mop.equip(character: Model, brush: boolean?): (Model?, Part?)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not root or not root:IsA("BasePart") or not humanoid then
@@ -113,11 +113,38 @@ function Mop.equip(character: Model): (Model?, Part?)
 	model.Name = "Швабра в руках"
 	local held = hands(character, root)
 	local foot = root.CFrame * CFrame.new(0, floor, -math.max(REACH, -held.Z + 1.7))
-	local pad = head(model, foot)
+	local pad: Part
+	if brush then
+		local block = Enum.PartType.Block
+		pad = part(
+			model,
+			"Насадка",
+			block,
+			Vector3.new(2.4, 0.35, 0.9),
+			foot * CFrame.new(0, 0.4, 0),
+			Color3.fromRGB(57, 73, 78)
+		)
+		for i = -4, 4 do
+			part(
+				model,
+				"Ворс",
+				block,
+				Vector3.new(0.23, 0.44, 0.71),
+				foot * CFrame.new(i * 0.259, 0.23, 0.05) * CFrame.Angles(-0.18, 0, i * 0.022),
+				Color3.fromRGB(117, 149, 150)
+			)
+		end
+	else
+		pad = head(model, foot)
+	end
 	local low = (foot * CFrame.new(0, 0.5, 0)).Position
 	local grip = root.CFrame:PointToWorldSpace(held)
 	-- The handle sticks out a little above the hands.
 	rod(model, "Черенок", grip + (grip - low).Unit * 0.5, low, 0.22, HANDLE)
+	if brush then
+		local axis = (grip - low).Unit
+		rod(model, "Manchette", grip + axis * 0.5, grip - axis * 0.25, 0.255, Color3.fromRGB(69, 206, 191))
+	end
 
 	for _, piece in model:GetChildren() do
 		if piece:IsA("BasePart") then

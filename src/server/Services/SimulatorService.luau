@@ -55,6 +55,10 @@ local REMOTE_ACTIONS: { [string]: boolean } = {
 	shopBuy = true,
 }
 
+local Maintenance = require(script.Parent.Parent.World.ExternalMaintenance)
+local maintenanceActive = false
+local maintenanceActions: { [string]: boolean } =
+	{ pipeDone = true, pipeCancel = true, pipeUpgrade = true, mopUpgrade = true }
 local SimulatorService = {}
 
 function SimulatorService:Use(player: Player, action: string, argument: string?, physical: boolean, extra: string?): ()
@@ -86,6 +90,7 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 		and action ~= "collection"
 		and action ~= "display"
 		and action ~= "removeDisplay"
+		and not (maintenanceActive and not physical and maintenanceActions[action])
 	then
 		return
 	end
@@ -226,6 +231,16 @@ function SimulatorService:Start(): ()
 		Pipes.Start(center, floorY, State.tell)
 		Hall.Decorate(center, floorY)
 		Hall.Gate(floorY)
+	end
+	if ExternalScene.Enabled and #plots > 0 then
+		local site, err = Maintenance.attach()
+		if site then
+			local floor = Mop.Start(site.Broom.Position, State.tell, View.publish, site)
+			Pipes.Start(site.Tools.Position, floor, State.tell, site)
+			maintenanceActive = true
+		elseif err then
+			warn("[ExternalMaintenance] " .. err)
+		end
 	end
 	Remotes.func(Remotes.Functions.GetData).OnServerInvoke = function(player: Player): Types.View?
 		local now = os.clock()

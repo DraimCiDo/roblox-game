@@ -16,6 +16,8 @@ local Data = require(script.Parent.Parent.Services.PlayerDataService)
 local Economy = require(script.Parent.Parent.Economy.Economy)
 local Rules = require(script.Parent.Parent.Config.Rules)
 local Hall = require(script.Parent.Parent.World.Hall)
+local Maintenance = require(script.Parent.Parent.World.ExternalMaintenance)
+local MaintenanceTexts = require(ReplicatedStorage.Shared.Config.Texts.Maintenance)
 local Dirt = require(script.Parent.Parent.Visuals.Dirt)
 local MopLooks = require(script.Parent.Parent.Visuals.Mop)
 local Audio = require(script.Parent.Parent.Network.Audio)
@@ -63,6 +65,8 @@ local station: Part
 local bucket: BasePart?
 local folder: Folder
 local floorY = 0
+local site: Maintenance.Site?
+local padIndex = 0
 local rng = Random.new()
 local notify: (Player, string) -> ()
 local refresh: (Player) -> ()
@@ -160,6 +164,10 @@ end
 
 -- A free place for a spot: level floor without walls or decor. Falls back to a place next to the stand.
 local function pickSpotCenter(): Vector3
+	if site then
+		padIndex = padIndex % #site.Pads + 1
+		return site.Pads[padIndex].Position
+	end
 	local center = station.Position
 	for _ = 1, 30 do
 		local angle = rng:NextNumber(0, math.pi * 2)
@@ -262,7 +270,7 @@ local function scrub(player: Player, worker: Worker, root: BasePart): ()
 	end
 
 	local spot = worker.Spot
-	if not spot then
+	if not spot or (site and math.abs(head.Y - spot.Center.Y) > 2) then
 		return
 	end
 	if worker.Deadline and now() > worker.Deadline then
@@ -341,7 +349,12 @@ local function scrub(player: Player, worker: Worker, root: BasePart): ()
 end
 
 local function rinse(player: Player, worker: Worker, root: BasePart): ()
-	if not dirty(worker) or not bucket or flat(root.Position - bucket.Position) > P.RinseRadius then
+	if
+		not dirty(worker)
+		or not bucket
+		or flat(root.Position - bucket.Position) > P.RinseRadius
+		or (site and not Maintenance.near(player, site.Bucket, P.RinseRadius))
+	then
 		return
 	end
 	worker.Used = 0
@@ -357,6 +370,9 @@ local function statsFor(data: Types.PlayerData): MopLogic.Stats
 end
 
 local function toggle(player: Player): ()
+	if site and not Maintenance.near(player, station, 9) then
+		return
+	end
 	if workers[player] then
 		stop(player)
 		return
@@ -371,7 +387,7 @@ local function toggle(player: Player): ()
 		notify(player, Texts.mopBusyWrench)
 		return
 	end
-	local mop, head = MopLooks.equip(character)
+	local mop, head = MopLooks.equip(character, site ~= nil)
 	if not mop or not head then
 		return
 	end
@@ -413,7 +429,10 @@ function Mop.upgrade(player: Player, data: Types.PlayerData, key: string?): bool
 	if not upgrade or not station or not root or not root:IsA("BasePart") then
 		return false
 	end
-	if (root.Position - station.Position).Magnitude > P.ShopRange then
+	if
+		(root.Position - station.Position).Magnitude > P.ShopRange
+		or (site and not Maintenance.near(player, station, P.ShopRange))
+	then
 		notify(player, Texts.mopTooFar)
 		return false
 	end
@@ -442,24 +461,37 @@ function Mop.upgrade(player: Player, data: Types.PlayerData, key: string?): bool
 end
 
 -- center: middle of the work area; notice and update are callbacks of the main service.
-function Mop.Start(center: Vector3, notice: (Player, string) -> (), update: (Player) -> ()): number
+function Mop.Start(
+	center: Vector3,
+	notice: (Player, string) -> (),
+	update: (Player) -> (),
+	external: Maintenance.Site?
+): number
+	site = external
 	notify = notice
 	refresh = update
 	interface = Remotes.event(Remotes.Events.Interface)
-	floorY = floorAt(center)
+	floorY = if external then external.Pads[1].Position.Y else floorAt(center)
 	folder = Instance.new("Folder")
 	folder.Name = "Мытьё полов"
-	folder.Parent = Workspace
-	station = MopLooks.station(folder, CFrame.new(center.X, floorY, center.Z))
-	local pail = folder:FindFirstChild("Ведро")
-	bucket = if pail and pail:IsA("BasePart") then pail else nil
+	folder.Parent = if external then external.Root else Workspace
+	if external then
+		station, bucket = external.Broom, external.Bucket
+	else
+		station = MopLooks.station(folder, CFrame.new(center.X, floorY, center.Z))
+		local pail = folder:FindFirstChild("Ведро")
+		bucket = if pail and pail:IsA("BasePart") then pail else nil
+	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "MopStation"
 	prompt.ObjectText = Texts.mopStationObject
-	prompt.ActionText = Texts.mopTake
+	prompt.ActionText = if external then MaintenanceTexts.takeBroom else Texts.mopTake
+	if external then
+		prompt:SetAttribute("LobbyBroom", true)
+	end
 	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
+	prompt.RequiresLineOfSight = external ~= nil
 	prompt.Parent = station
 	prompt.Triggered:Connect(toggle)
 
@@ -471,10 +503,12 @@ function Mop.Start(center: Vector3, notice: (Player, string) -> (), update: (Pla
 	shop.GamepadKeyCode = Enum.KeyCode.ButtonY
 	shop.UIOffset = Vector2.new(0, 80)
 	shop.MaxActivationDistance = 9
-	shop.RequiresLineOfSight = false
+	shop.RequiresLineOfSight = external ~= nil
 	shop.Parent = station
 	shop.Triggered:Connect(function(player)
-		interface:FireClient(player, "menu", "mop")
+		if not site or Maintenance.near(player, station, 9) then
+			interface:FireClient(player, "menu", "mop")
+		end
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)

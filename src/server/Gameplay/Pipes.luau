@@ -18,6 +18,8 @@ local Data = require(script.Parent.Parent.Services.PlayerDataService)
 local Economy = require(script.Parent.Parent.Economy.Economy)
 local Rules = require(script.Parent.Parent.Config.Rules)
 local Hall = require(script.Parent.Parent.World.Hall)
+local Maintenance = require(script.Parent.Parent.World.ExternalMaintenance)
+local MaintenanceTexts = require(ReplicatedStorage.Shared.Config.Texts.Maintenance)
 local Looks = require(script.Parent.Parent.Visuals.Pipes)
 local Audio = require(script.Parent.Parent.Network.Audio)
 local MopLogic = require(script.Parent.MopLogic)
@@ -27,7 +29,7 @@ local Pipes = {}
 
 type Worker = {
 	Wrench: Model,
-	Leak: Looks.Leak?,
+	Leak: { Model: Model?, Anchor: Part }?,
 	Center: Vector3,
 	Kind: PipeJob.LeakKind,
 	Puzzle: PipePuzzle.Puzzle,
@@ -51,6 +53,7 @@ local workers: { [Player]: Worker } = {}
 local station: Part
 local folder: Folder
 local floorY = 0
+local site: Maintenance.Site?
 local rng = Random.new()
 local notify: (Player, string) -> ()
 local interface: RemoteEvent
@@ -107,7 +110,10 @@ local function stop(player: Player, silent: boolean?, reason: string?): ()
 		return
 	end
 	workers[player] = nil
-	if worker.Leak then
+	if site then
+		site.Leases.drop(player)
+	end
+	if worker.Leak and worker.Leak.Model then
 		worker.Leak.Model:Destroy()
 	end
 	worker.Wrench:Destroy()
@@ -142,7 +148,11 @@ end
 -- What the client needs to build the same puzzle; the first opening starts the clock of the leak.
 local function openPuzzle(player: Player, worker: Worker): ()
 	local root = rootOf(player)
-	if not root or flat(root.Position - worker.Center) > P.UseRange then
+	if
+		not root
+		or flat(root.Position - worker.Center) > P.UseRange
+		or (site and (not worker.Leak or not Maintenance.near(player, worker.Leak.Anchor, P.UseRange)))
+	then
 		notify(player, Texts.pipeTooFar)
 		return
 	end
@@ -163,26 +173,33 @@ local function spawnLeak(player: Player, worker: Worker, fixed: number): ()
 	local kind = PipeLogic.pickKind(rng:NextNumber(0, 100))
 	local plan = PipeLogic.plan(kind, fixed, worker.Stats)
 	local seed = rng:NextInteger(1, 2000000000)
-	local center = pickCenter()
-	local caption = Format(MARKERS[kind.Key] or Texts.pipeMarker, { name = player.DisplayName })
-	local leak = Looks.leak(folder, center, kind.Key, caption)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "PipeLeak"
-	prompt.ObjectText = Texts.pipeStationObject
-	prompt.ActionText = Texts.pipeFix
-	prompt.MaxActivationDistance = P.UseRange - 2
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = leak.Anchor
-	prompt.Triggered:Connect(function(who)
-		local current = workers[player]
-		if who ~= player then
-			notify(who, Texts.pipeNotYours)
-		elseif current and current.Leak == leak then
-			openPuzzle(player, current)
-		end
-	end)
-	worker.Leak = leak
-	worker.Center = center
+	local ext = site
+	if ext then
+		local port = ext.Ports[ext.Leases.take(player)]
+		worker.Leak = { Anchor = port.Anchor, Model = nil }
+		worker.Center = port.Anchor.Position
+	else
+		local center = pickCenter()
+		local caption = Format(MARKERS[kind.Key] or Texts.pipeMarker, { name = player.DisplayName })
+		local leak = Looks.leak(folder, center, kind.Key, caption)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "PipeLeak"
+		prompt.ObjectText = Texts.pipeStationObject
+		prompt.ActionText = Texts.pipeFix
+		prompt.MaxActivationDistance = P.UseRange - 2
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = leak.Anchor
+		prompt.Triggered:Connect(function(who)
+			local current = workers[player]
+			if who ~= player then
+				notify(who, Texts.pipeNotYours)
+			elseif current and current.Leak and current.Leak.Model == leak.Model then
+				openPuzzle(player, current)
+			end
+		end)
+		worker.Leak = { Anchor = leak.Anchor, Model = leak.Model }
+		worker.Center = center
+	end
 	worker.Kind = kind
 	worker.OpenedAt = nil
 	worker.Puzzle = PipePuzzle.generate(seed, plan.Size, plan.RustyPercent)
@@ -224,7 +241,10 @@ function Pipes.submit(player: Player, data: Types.PlayerData, answer: string?): 
 	end
 	local puzzle = worker.Puzzle
 	local clock = now()
-	if flat(root.Position - worker.Center) > P.AnswerRange then
+	if
+		flat(root.Position - worker.Center) > P.AnswerRange
+		or (site and not Maintenance.near(player, leak.Anchor, P.AnswerRange))
+	then
 		closePuzzle(player, worker)
 		notify(player, Texts.pipeTooFar)
 		return false
@@ -263,7 +283,9 @@ function Pipes.submit(player: Player, data: Types.PlayerData, answer: string?): 
 	interface:FireClient(player, "pipeResult", reward, worker.Center)
 	Audio.to(player, "coin")
 	Audio.at(leak.Anchor, "hiss", 1.4)
-	leak.Model:Destroy()
+	if leak.Model then
+		leak.Model:Destroy()
+	end
 	worker.Leak = nil
 	worker.OpenedAt = nil
 	spawnLeak(player, worker, data.Pipes.Fixed)
@@ -279,6 +301,9 @@ function Pipes.cancel(player: Player): ()
 end
 
 local function toggle(player: Player): ()
+	if site and not Maintenance.near(player, station, 9) then
+		return
+	end
 	if workers[player] then
 		stop(player)
 		return
@@ -321,7 +346,10 @@ function Pipes.upgrade(player: Player, data: Types.PlayerData, key: string?): bo
 	if not upgrade or not station or not root then
 		return false
 	end
-	if (root.Position - station.Position).Magnitude > P.ShopRange then
+	if
+		(root.Position - station.Position).Magnitude > P.ShopRange
+		or (site and not Maintenance.near(player, station, P.ShopRange))
+	then
 		notify(player, Texts.pipeTooFarStation)
 		return false
 	end
@@ -349,23 +377,41 @@ function Pipes.upgrade(player: Player, data: Types.PlayerData, key: string?): bo
 end
 
 -- hall: middle of the hall; the stand is set aside from it and faces it.
-function Pipes.Start(hall: Vector3, floor: number, notice: (Player, string) -> ()): ()
+function Pipes.Start(hall: Vector3, floor: number, notice: (Player, string) -> (), external: Maintenance.Site?): ()
+	site = external
 	notify = notice
 	interface = Remotes.event(Remotes.Events.Interface)
 	floorY = floor
 	folder = Instance.new("Folder")
 	folder.Name = "Починка труб"
-	folder.Parent = Workspace
-	local at = Vector3.new(hall.X + P.StationOffset.X, floor, hall.Z + P.StationOffset.Z)
-	-- The board is on the -Z side of the stand, so it looks away from the hall.
-	station = Looks.station(folder, CFrame.lookAt(at, at + Vector3.new(at.X - hall.X, 0, at.Z - hall.Z)))
+	folder.Parent = if external then external.Root else Workspace
+	if external then
+		station = external.Tools
+		Maintenance.bind(external, P.UseRange - 2, function(player, index)
+			local worker = workers[player]
+			if
+				worker
+				and external.Leases.current(player) == index
+				and worker.Leak
+				and worker.Leak.Anchor == external.Ports[index].Anchor
+			then
+				openPuzzle(player, worker)
+			else
+				notify(player, MaintenanceTexts.wrong)
+			end
+		end)
+	else
+		local at = Vector3.new(hall.X + P.StationOffset.X, floor, hall.Z + P.StationOffset.Z)
+		-- The board is on the -Z side of the stand, so it looks away from the hall.
+		station = Looks.station(folder, CFrame.lookAt(at, at + Vector3.new(at.X - hall.X, 0, at.Z - hall.Z)))
+	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "PipeStation"
 	prompt.ObjectText = Texts.pipeStationObject
 	prompt.ActionText = Texts.pipeTake
 	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
+	prompt.RequiresLineOfSight = external ~= nil
 	prompt.Parent = station
 	prompt.Triggered:Connect(toggle)
 
@@ -377,10 +423,12 @@ function Pipes.Start(hall: Vector3, floor: number, notice: (Player, string) -> (
 	shop.GamepadKeyCode = Enum.KeyCode.ButtonY
 	shop.UIOffset = Vector2.new(0, 80)
 	shop.MaxActivationDistance = 9
-	shop.RequiresLineOfSight = false
+	shop.RequiresLineOfSight = external ~= nil
 	shop.Parent = station
 	shop.Triggered:Connect(function(player)
-		interface:FireClient(player, "menu", "pipes")
+		if not site or Maintenance.near(player, station, 9) then
+			interface:FireClient(player, "menu", "pipes")
+		end
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)

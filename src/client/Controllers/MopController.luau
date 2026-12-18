@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.UI)
+local MaintenanceTexts = require(ReplicatedStorage.Shared.Config.Texts.Maintenance)
 local Notices = require(ReplicatedStorage.Shared.Config.Texts.Notices)
 local Style = require(script.Parent.Parent.UI.Style)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
@@ -337,7 +338,11 @@ function MopController:Start(): ()
 		if prompt.Name == "MopStation" then
 			local character = Players.LocalPlayer.Character
 			local holding = character and character:GetAttribute("Mopping")
-			prompt.ActionText = if holding then Notices.mopPut else Notices.mopTake
+			if prompt:GetAttribute("LobbyBroom") == true then
+				prompt.ActionText = if holding then MaintenanceTexts.putBroom else MaintenanceTexts.takeBroom
+			else
+				prompt.ActionText = if holding then Notices.mopPut else Notices.mopTake
+			end
 		end
 	end)
 
