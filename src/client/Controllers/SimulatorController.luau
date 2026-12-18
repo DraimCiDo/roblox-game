@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Data = require(script.Parent.DataController)
+local AdminController = require(script.Parent.AdminController)
 local Components = require(script.Parent.Parent.UI.Components)
 local Guide = require(script.Parent.Parent.UI.Guide)
 local Hud = require(script.Parent.Parent.UI.Hud)
@@ -173,8 +174,12 @@ end
 
 local function refresh(preserveScroll: boolean?): ()
 	local key, data = menu, state
+	if key then
+		AdminController:SetGameplayModalOpen(true)
+	end
 	window.Panel.Visible, window.Backdrop.Visible = key ~= nil, key ~= nil
 	if not key then
+		AdminController:SetGameplayModalOpen(false)
 		return
 	end
 	perksWide = key == "perks" and widePerks()

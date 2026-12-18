@@ -60,6 +60,7 @@ return {
 
 	-- Hud
 	laboratory = "ЛАБОРАТОРИЯ",
+	hudBalanceCaption = "МОНЕТЫ",
 	levelInitial = "УР. 1",
 	cursorHint = "Alt — курсор  ·  P перки  ·  G награда  ·  B магазин  ·  O настройки",
 	perksButton = "Перки",

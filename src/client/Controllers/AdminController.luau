@@ -17,6 +17,18 @@ local remote: RemoteEvent
 local gui: ScreenGui? = nil
 local panel: Frame? = nil
 local status: TextLabel? = nil
+local gameplayModalOpen = false
+
+-- The admin ScreenGui sits above CORPA while playing. Yield its whole input
+-- layer to the gameplay modal (including its close button), without discarding
+-- the authorized panel's prior state, or changing the handshake or commands.
+function AdminController:SetGameplayModalOpen(open: boolean): ()
+	gameplayModalOpen = open
+	local screen = gui
+	if screen then
+		screen.Enabled = not open
+	end
+end
 
 local function label(parent: Instance, text: string, order: number): TextLabel
 	local item = Instance.new("TextLabel")
@@ -110,17 +122,20 @@ local function build(): ()
 		remote:FireServer("perks", "none")
 	end)
 	status = label(frame, "", nextOrder())
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	-- Authorization can arrive after a gameplay modal already opened.
+	screen.Enabled = not gameplayModalOpen
 	gui = screen
+	screen.Parent = playerGui
 end
 
 local function toggle(): ()
-	if panel then
+	if panel and not gameplayModalOpen then
 		panel.Visible = not panel.Visible
 	end
 end
 
--- A small always-visible button, so the panel can be opened without knowing the keys.
+-- The gameplay button opens the panel without requiring keyboard or chat.
 local function addToggleButton(screen: ScreenGui): ()
 	local open = Instance.new("TextButton")
 	open.Name = "AdminToggle"

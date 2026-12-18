@@ -10,6 +10,7 @@ local Monetization = require(ReplicatedStorage.Shared.Config.Monetization)
 local Theme = require(ReplicatedStorage.Shared.Config.UiTheme)
 local Components = require(script.Parent.Components)
 local Icons = require(script.Parent.Icons)
+local StatusStrip = require(script.Parent.StatusStrip)
 local Sfx = require(script.Parent.Parent.Audio.Sfx)
 local Style = require(script.Parent.Style)
 local Texts = require(ReplicatedStorage.Shared.Config.Texts.UI)
@@ -26,7 +27,7 @@ local Hud = {}
 local balance: TextLabel
 local popScale: UIScale
 local levelLabel: TextLabel
-local levelFill: Frame
+local setLevelProgress: (number) -> ()
 local levelCount: TextLabel
 local queueLabel: TextLabel
 local rewardButton: TextButton
@@ -120,63 +121,10 @@ end
 
 -- overlay: the ScreenGui itself, so that notices stay above an open menu window.
 function Hud.build(gui: GuiBase2d, callbacks: Callbacks, overlay: ScreenGui): ()
-	-- Balance and laboratory level: one block at the top center.
-	local top = Style.frame(gui)
-	top.Name = "Top"
-	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.Position = UDim2.new(0.5, 0, 0, 8)
-	top.Size = UDim2.fromOffset(280, 112)
-
-	local pill = plate(top, Style.Panel, 20)
-	pill.Name = "Balance"
-	pill.AnchorPoint = Vector2.new(0.5, 0)
-	pill.Position = UDim2.fromScale(0.5, 0)
-	pill.AutomaticSize = Enum.AutomaticSize.X
-	pill.Size = UDim2.fromOffset(0, 58)
-	local minimum = Instance.new("UISizeConstraint")
-	minimum.MinSize = Vector2.new(200, 58)
-	minimum.Parent = pill
-	popScale = Instance.new("UIScale")
-	popScale.Parent = pill
-	local pillLayout = Instance.new("UIListLayout")
-	pillLayout.FillDirection = Enum.FillDirection.Horizontal
-	pillLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	pillLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	pillLayout.Padding = UDim.new(0, 10)
-	pillLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	pillLayout.Parent = pill
-	local pillPadding = Instance.new("UIPadding")
-	pillPadding.PaddingLeft = UDim.new(0, 14)
-	pillPadding.PaddingRight = UDim.new(0, 22)
-	pillPadding.Parent = pill
-	local coin = Style.frame(pill)
-	coin.LayoutOrder = 1
-	coin.Size = UDim2.fromOffset(40, 40)
-	Icons.draw(coin, "coin", Style.Amber)
-	balance = label(pill, "", 30, Style.Amber)
-	balance.FontFace = Style.Mono
-	balance.LayoutOrder = 2
-	balance.AutomaticSize = Enum.AutomaticSize.X
-	balance.Size = UDim2.fromOffset(0, 58)
-
-	local card = plate(top, Style.Panel, 14)
-	card.Name = "Level"
-	card.Position = UDim2.fromOffset(0, 64)
-	card.Size = UDim2.new(1, 0, 0, 48)
-	levelLabel = label(card, Texts.levelInitial, 18, Style.Cyan)
-	Components.place(levelLabel, 12, 3, UDim.new(0.4, 0), 22)
-	queueLabel = label(card, "", 14, Style.Text)
-	queueLabel.AnchorPoint = Vector2.new(1, 0)
-	queueLabel.Position = UDim2.new(1, -12, 0, 3)
-	queueLabel.Size = UDim2.new(0.6, 0, 0, 22)
-	queueLabel.TextXAlignment = Enum.TextXAlignment.Right
-	local track, fill = Style.meter(card, 0, Style.Signal)
-	Components.place(track, 12, 27, UDim.new(1, -24), 14)
-	levelFill = fill
-	levelCount = label(track, "", 12, Style.Text)
-	levelCount.Size = UDim2.fromScale(1, 1)
-	levelCount.TextXAlignment = Enum.TextXAlignment.Center
-	levelCount.ZIndex = 2
+	-- Balance/status has its own responsive layout; the action rail and guide keep their legacy scale.
+	local strip = StatusStrip.build(overlay)
+	balance, popScale = strip.Balance, strip.Pop
+	levelLabel, setLevelProgress, levelCount, queueLabel = strip.Level, strip.SetProgress, strip.Count, strip.Queue
 
 	-- Menu buttons: a column on the left, above the thumbstick area. Bottom right stays free for jumping.
 	local menu = Style.frame(gui)
@@ -212,7 +160,7 @@ function Hud.build(gui: GuiBase2d, callbacks: Callbacks, overlay: ScreenGui): ()
 	toasts = Style.frame(overlay)
 	toasts.Name = "Notices"
 	toasts.AnchorPoint = Vector2.new(0.5, 0)
-	toasts.Position = UDim2.new(0.5, 0, 0, 128)
+	toasts.Position = UDim2.new(0.5, 0, 0, 72)
 	toasts.Size = UDim2.new(1, -38, 0, 170)
 	toasts.ZIndex = 8
 	local toastBounds = Instance.new("UISizeConstraint")
@@ -227,7 +175,7 @@ end
 
 function Hud.update(data: Types.View, canClaim: boolean): ()
 	balance.Text = Components.short(data.Coins)
-	-- Плашка «подпрыгивает», когда баланс растёт.
+	-- Pulse only the coin, not the status content.
 	if lastCoins and data.Coins > lastCoins then
 		Sfx.play("coin")
 		popScale.Scale = 1.12
@@ -238,10 +186,10 @@ function Hud.update(data: Types.View, canClaim: boolean): ()
 	local level, floor, ceiling = Catalog.levelRange(data.Opened)
 	levelLabel.Text = Format(Texts.levelShort, { level = level })
 	if ceiling then
-		Style.setMeter(levelFill, (data.Opened - floor) / (ceiling - floor))
+		setLevelProgress((data.Opened - floor) / (ceiling - floor))
 		levelCount.Text = `{data.Opened} / {ceiling}`
 	else
-		Style.setMeter(levelFill, 1)
+		setLevelProgress(1)
 		levelCount.Text = Texts.levelMax
 	end
 	if lastLevel and level > lastLevel then
@@ -280,8 +228,12 @@ function Hud.notice(message: string, warning: boolean?): ()
 		pending[1]:Destroy()
 	end
 
-	-- Below the balance; on a low screen over the window header, so it never hides the content.
-	toasts.Position = UDim2.new(0.5, 0, 0, if Components.compact() then 4 else 128)
+	-- Keep the status visible during play. A compact modal already covers it, so notices
+	-- may still sit over that modal's header instead of covering its action buttons.
+	local host = toasts.Parent
+	local panel = if host then host:FindFirstChild("Menu") else nil
+	local overHeader = panel ~= nil and panel:IsA("GuiObject") and panel.Visible and Components.compact()
+	toasts.Position = UDim2.new(0.5, 0, 0, if overHeader then 4 else 72)
 
 	local toast = plate(toasts, Style.Ink, 14)
 	toast.LayoutOrder = toastSerial
