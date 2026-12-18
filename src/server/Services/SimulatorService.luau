@@ -207,6 +207,14 @@ function SimulatorService:Start(): ()
 		State.plots = World.Build(use)
 	end
 	local plots = State.plots
+	if ExternalScene.Enabled then
+		local Presentation = require(script.Parent.Parent.World.ExternalTerminalPresentation)
+		for _, plot in plots do
+			if plot.Mode == "External" then
+				Presentation.decorate(plot.Model, plot.Rank, plot.Stations)
+			end
+		end
+	end
 	if not ExternalScene.Enabled and #plots > 0 then
 		local sum = Vector3.zero
 		for _, plot in plots do
