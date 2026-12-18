@@ -23,12 +23,18 @@ Remotes.Functions = table.freeze({
 	GetData = "GetData",
 })
 
-local function getFolder(): Instance
+local function getFolder(localPreview: boolean?, localAdmin: boolean?): Instance
 	if RunService:IsServer() then
 		local folder = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
 		if not folder then
 			folder = Instance.new("Folder")
 			folder.Name = FOLDER_NAME
+			if localPreview then
+				folder:SetAttribute("CorpaLocalPreview", true)
+				if localAdmin then
+					folder:SetAttribute("CorpaLocalAdmin", true)
+				end
+			end
 			folder.Parent = ReplicatedStorage
 		end
 		return folder :: Instance
@@ -52,8 +58,11 @@ local function getOrCreate(className: string, name: string): Instance
 end
 
 -- Вызывается один раз сервером при старте: создаёт все объявленные Remotes.
-function Remotes.init()
+function Remotes.init(localPreview: boolean?, localAdmin: boolean?)
 	assert(RunService:IsServer(), "Remotes.init() is server only")
+	if localPreview then
+		getFolder(true, localAdmin)
+	end
 	for _, name in pairs(Remotes.Events) do
 		getOrCreate("RemoteEvent", name)
 	end

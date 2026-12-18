@@ -15,6 +15,15 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Boards = require(script.Parent.Boards)
 local Decor = require(script.Parent.Decor)
 local Delivery = require(script.Parent.Delivery)
+local ExternalScene = require(script.Parent.ExternalScene)
+local ExternalStorage = require(script.Parent.ExternalStorage)
+local ExternalCollections = require(script.Parent.ExternalCollections)
+local ExternalVitrines = require(script.Parent.ExternalVitrines)
+local LocalPreviewSite = require(script.Parent.Parent.Config.LocalPreviewSite)
+local ExternalVehicleCase = require(script.Parent.ExternalVehicleCase)
+local VehicleCaseProfile = require(script.Parent.Parent.Config.LocalPreviewVehicleCase)
+local StorageProfile = require(script.Parent.Parent.Config.LocalPreviewStorage)
+local CollectionsProfile = require(script.Parent.Parent.Config.LocalPreviewCollections)
 local Items = require(script.Parent.Items)
 local Props = require(script.Parent.Props)
 local ICE = Props.ICE
@@ -127,7 +136,7 @@ function World.Build(useForPlot: (number, Player, string, string?) -> ()): { Plo
 		rankingBoard(leaderboardParts[1], Texts.lobbyRanking, Texts.lobbyRankingNote, Config.MaxPlayers, ICE, true)
 	boards.global = rankingBoard(leaderboardParts[2], Texts.globalRanking, Texts.globalRankingNote, 10, AMBER)
 
-	local plots = {}
+	local plots: { Plot } = {}
 	for index = 1, Config.MaxPlayers do
 		local model = root:FindFirstChild(`Сектор 0{index}`)
 		assert(model and model:IsA("Model"), `[World] Sector 0{index} not found`)
@@ -210,6 +219,7 @@ function World.Build(useForPlot: (number, Player, string, string?) -> ()): { Plo
 		end
 		local backroomsLamps = authoredParts(model, "Лампа Backrooms")
 		table.insert(plots, {
+			Mode = "Legacy",
 			Model = model,
 			Pad = pad,
 			Owner = owner,
@@ -257,6 +267,112 @@ function World.Build(useForPlot: (number, Player, string, string?) -> ()): { Plo
 	return plots
 end
 
+function World.BuildExternal(use: (number, Player, string, string?) -> ()): { Plot }?
+	local anchors, issue = ExternalScene.validate()
+	if not anchors then
+		warn(`[CorpaLocalPreview] {issue or "map validation failed"}`)
+		return nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = ExternalScene.RuntimeName
+	local model = Instance.new("Model")
+	model.Name = "Gameplay"
+	model.Parent = folder
+	local promptAnchor = Instance.new("Part")
+	promptAnchor.Name = "OrderPrompt"
+	promptAnchor.Size = Vector3.one
+	promptAnchor.CFrame = anchors.Terminal.CFrame * CFrame.new(0, anchors.Terminal.Size.Y / 2 + 0.25, 0)
+	promptAnchor.Anchored = true
+	promptAnchor.Transparency = 1
+	promptAnchor.CanCollide = false
+	promptAnchor.CanTouch = false
+	promptAnchor.CanQuery = false
+	promptAnchor.Parent = model
+	prompt(promptAnchor, Texts.open, Texts.orderTerminalTitle, function(player, action, key)
+		use(1, player, action, key)
+	end, "menu", "terminal", 9)
+	local stations: { [string]: Part } = { terminal = anchors.Terminal }
+	local storage, storageIssue = ExternalStorage.resolve(Workspace, StorageProfile.Layout)
+	if storage then
+		stations.inventory = storage
+		local storagePrompt = Instance.new("Part")
+		storagePrompt.Name = "StoragePrompt"
+		storagePrompt.Size = Vector3.one
+		storagePrompt.CFrame = storage.CFrame * CFrame.new(0, storage.Size.Y / 2 + 0.25, 0)
+		storagePrompt.Anchored = true
+		storagePrompt.Transparency = 1
+		storagePrompt.CanCollide = false
+		storagePrompt.CanTouch = false
+		storagePrompt.CanQuery = false
+		storagePrompt.Parent = model
+		prompt(storagePrompt, Texts.open, Texts.panelStorage, function(player, action, key)
+			use(1, player, action, key)
+		end, "menu", "inventory", 9)
+	elseif StorageProfile.Layout then
+		warn(`[CorpaLocalPreview] Warehouse disabled: {storageIssue or "invalid anchor"}`)
+	end
+	local collections, collectionsIssue = ExternalCollections.attach(Workspace, model, CollectionsProfile.Layout)
+	if collections then
+		stations.collections = collections
+		prompt(collections, Texts.open, Texts.collectionsHeading, function(player, action, key)
+			use(1, player, action, key)
+		end, "menu", "collections", 9)
+	elseif CollectionsProfile.Layout then
+		warn(`[CorpaLocalPreview] Collections disabled: {collectionsIssue or "invalid anchor"}`)
+	end
+	local plot: Delivery.ExternalPlot = {
+		Mode = "External",
+		Model = model,
+		Pad = anchors.Floor * CFrame.new(0, 0.025 - CONTAINER_PIVOT_HEIGHT, 0),
+		Owner = {},
+		Storage = {},
+		Stations = stations,
+		Stands = {},
+		StandSigns = {},
+		StandModels = {},
+		Rank = 1,
+		Releasing = false,
+		Loot = {},
+		LootPositions = {},
+		Spawn = anchors.Spawn,
+		OpenParts = {},
+	}
+	local vitrines, vitrinesIssue = ExternalVitrines.attach(
+		model,
+		LocalPreviewSite.SmallDisplays,
+		function(player, action, key)
+			use(1, player, action, key)
+		end
+	)
+	if not vitrines then
+		warn(`[CorpaLocalPreview] Vitrines disabled: {vitrinesIssue or "unknown scene mismatch"}`)
+	end
+	if VehicleCaseProfile.Layout and (not LocalPreviewSite.SmallDisplays or vitrines) then
+		local vehicle, vehicleIssue = ExternalVehicleCase.attach(
+			model,
+			VehicleCaseProfile.Layout,
+			ExternalVitrines.platforms(model),
+			function(player, action, key)
+				use(1, player, action, key)
+			end
+		)
+		if not vehicle then
+			warn(`[CorpaLocalPreview] Vehicle case disabled: {vehicleIssue or "unknown scene mismatch"}`)
+		end
+	end
+	folder.Parent = Workspace
+	return { plot }
+end
+
+function World.ExternalStand(plot: Plot, key: string?): Part?
+	if plot.Mode ~= "External" then
+		return nil
+	end
+	return if key == ExternalVehicleCase.Key
+		then ExternalVehicleCase.stand(plot.Model)
+		else ExternalVitrines.stand(plot.Model, key)
+end
+
 function World.Owner(plot: Plot, player: Player?): ()
 	local title = if player then player.DisplayName else Texts.free
 	for _, face in plot.Owner do
@@ -265,7 +381,9 @@ function World.Owner(plot: Plot, player: Player?): ()
 	end
 	if player then
 		plot.Model:SetAttribute("OwnerId", player.UserId)
-		player.RespawnLocation = plot.Spawn
+		if plot.Mode == "Legacy" then
+			player.RespawnLocation = plot.Spawn
+		end
 	else
 		plot.Model:SetAttribute("OwnerId", nil)
 	end
@@ -290,6 +408,9 @@ function World.RecoverFromShaft(player: Player, plots: { Plot }): ()
 		return
 	end
 	for _, plot in plots do
+		if plot.Mode == "External" then
+			continue
+		end
 		local offset = plot.Pad:PointToObjectSpace(position)
 		if offset.Y < 0 and offset.Y > -14 and math.abs(offset.X) <= 9.5 and math.abs(offset.Z) <= 9.5 then
 			character:PivotTo(plot.Pad * CFrame.new(0, 4.0, -12.2))
@@ -304,6 +425,9 @@ function World.RecoverFromShaft(player: Player, plots: { Plot }): ()
 end
 
 function World.SpawnPlayer(plot: Plot, player: Player): ()
+	if plot.Mode == "External" then
+		return
+	end
 	local character = player.Character
 	if character and World.Position(player) then
 		character:PivotTo(plot.Spawn.CFrame * CFrame.new(0, 3.5, 0))
@@ -311,11 +435,15 @@ function World.SpawnPlayer(plot: Plot, player: Player): ()
 end
 
 function World.UpdateStorage(plot: Plot, capacity: number, inventory: { Types.Item }): ()
-	Sector.setStorage(plot.Kit, capacity, inventory)
+	if plot.Mode == "Legacy" then
+		Sector.setStorage(plot.Kit, capacity, inventory)
+	end
 end
 
 function World.UpdateCollections(plot: Plot, collections: { [string]: Types.Item }): ()
-	Sector.setCollections(plot.Kit, collections)
+	if plot.Mode == "Legacy" then
+		Sector.setCollections(plot.Kit, collections)
+	end
 end
 
 -- Живые табло и голограмма сектора: заказ, добыча и заполнение склада.
@@ -327,16 +455,26 @@ function World.UpdateStatus(
 	count: number,
 	capacity: number
 ): ()
+	if plot.Mode == "External" then
+		return
+	end
 	Sector.setOrder(plot.Kit, orderState)
 	Sector.setLoot(plot.Kit, stage, remaining)
 	Sector.setStorageInfo(plot.Kit, count, capacity)
 end
 
 function World.UpdateInfo(plot: Plot, level: number, price: number, orders: number, maximum: number): ()
-	Sector.setInfo(plot.Kit, level, price, orders, maximum)
+	if plot.Mode == "Legacy" then
+		Sector.setInfo(plot.Kit, level, price, orders, maximum)
+	end
 end
 
 function World.UpdateDisplays(plot: Plot, items: { [string]: Types.Item }): ()
+	if plot.Mode == "External" then
+		ExternalVitrines.sync(plot.Model, items)
+		ExternalVehicleCase.sync(plot.Model, items[ExternalVehicleCase.Key])
+		return
+	end
 	for slot, stand in plot.Stands do
 		local item = items[tostring(slot)]
 		local previous = plot.StandModels[slot]
@@ -375,7 +513,8 @@ local function clickToOpen(body: Part, use: Use): ()
 end
 
 local function containerModel(plot: Plot, order: Types.Order, use: Use): Model
-	local model, openParts = Containers.build(order, use, { Part = part, Prompt = prompt, Click = clickToOpen })
+	local model, openParts =
+		Containers.build(order, use, { Part = part, Prompt = prompt, Click = clickToOpen }, plot.Mode == "Legacy")
 	plot.OpenParts = openParts
 	model.Parent = plot.Model
 	return model
@@ -392,9 +531,11 @@ function World.Clear(plot: Plot): ()
 		plot.DeliveryMotion:Cancel()
 		plot.DeliveryMotion = nil
 	end
-	plot.PipeLight.Enabled = false
-	plot.GateLights.upper.Enabled = false
-	setBackrooms(plot, false)
+	if plot.Mode == "Legacy" then
+		plot.PipeLight.Enabled = false
+		plot.GateLights.upper.Enabled = false
+		setBackrooms(plot, false)
+	end
 	if plot.Active then
 		plot.Active:Destroy()
 	end
@@ -406,9 +547,11 @@ function World.Clear(plot: Plot): ()
 	table.clear(plot.Loot)
 	table.clear(plot.LootPositions)
 	table.clear(plot.OpenParts)
-	moveGate(plot, "upper", false)
-	moveGate(plot, "lower", false)
-	plot.Clear.Color = ICE
+	if plot.Mode == "Legacy" then
+		moveGate(plot, "upper", false)
+		moveGate(plot, "lower", false)
+		plot.Clear.Color = ICE
+	end
 end
 
 function World.Release(plot: Plot): number
@@ -435,6 +578,9 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 	end
 	local base = plot.Pad * CFrame.new(0, CONTAINER_PIVOT_HEIGHT, 0)
 	local delivering = order.Stage == "delivery"
+	if delivering and plot.Mode == "External" then
+		return
+	end
 	if plot.OrderId ~= order.Id then
 		World.Clear(plot)
 		local model = containerModel(plot, order, function(player, action, key)
@@ -444,7 +590,7 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 		end)
 		plot.Active, plot.OrderId = model, order.Id
 		model:PivotTo(base)
-		if delivering then
+		if delivering and plot.Mode == "Legacy" then
 			plot.DeliveryMotion = deliverThroughPipe(plot, model, base, remaining)
 		end
 	end
@@ -452,7 +598,7 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 	if not model then
 		return
 	end
-	if not delivering then
+	if not delivering and plot.Mode == "Legacy" then
 		if plot.DeliveryMotion then
 			plot.DeliveryMotion:Cancel()
 			plot.DeliveryMotion = nil
@@ -485,7 +631,7 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 		local item = loot.Item
 		shouldExist[item.Id] = true
 		if not plot.Loot[item.Id] then
-			if scatter and not effectPlayed then
+			if scatter and not effectPlayed and plot.Mode == "Legacy" then
 				effectPlayed = true
 				local effect = plot.Model:GetAttribute("DropEffect")
 				local key = if typeof(effect) == "string" then effect else Catalog.DefaultEffect
@@ -512,7 +658,7 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 					if order.Kind == "cargo" then 5 else 8
 				)
 			end
-			if scatter and order.Kind ~= "cargo" then
+			if scatter and order.Kind ~= "cargo" and plot.Mode == "Legacy" then
 				local from = base * CFrame.new(0, 2.1, 0)
 				prop:PivotTo(from)
 				task.delay(lead, function()
@@ -540,7 +686,9 @@ function World.Sync(plot: Plot, order: Types.Order?, use: Use, scatter: boolean,
 			plot.Loot[id], plot.LootPositions[id] = nil, nil
 		end
 	end
-	plot.Clear.Color = if order.Stage == "clear" then AMBER else ICE
+	if plot.Mode == "Legacy" then
+		plot.Clear.Color = if order.Stage == "clear" then AMBER else ICE
+	end
 end
 
 return World

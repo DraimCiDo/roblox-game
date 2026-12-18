@@ -76,10 +76,19 @@ function Plots.member(value: string?, maximum: number): number?
 	return nil
 end
 function Plots.standPart(plot: World.Plot, key: string?): Part?
+	if plot.Mode == "External" then
+		return World.ExternalStand(plot, key)
+	end
 	local index = Plots.member(key, #plot.Stands)
 	return if index then plot.Stands[index] else nil
 end
 function Plots.menuPart(plot: World.Plot, key: string): Part?
+	if plot.Mode == "External" then
+		if key == "terminal" or key == "inventory" or key == "collections" then
+			return plot.Stations[key]
+		end
+		return Plots.standPart(plot, key)
+	end
 	return if key == "loot" then plot.Button else plot.Stations[key] or Plots.standPart(plot, key)
 end
 

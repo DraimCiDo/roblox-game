@@ -8,6 +8,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
+local SceneProfile = require(ReplicatedStorage.Shared.Config.LocalScenePreview)
+local AdminProfile = require(ReplicatedStorage.Shared.Config.LocalPreviewAdmin)
 
 local AdminController = {}
 
@@ -133,7 +135,37 @@ local function addToggleButton(screen: ScreenGui): ()
 	open.Parent = screen
 end
 
+local function bindControls(protectExistingAlias: boolean): ()
+	if not protectExistingAlias then
+		-- Backquote or Insert (F9 is the Roblox developer console).
+		UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+			if not processed and (input.KeyCode == Enum.KeyCode.Backquote or input.KeyCode == Enum.KeyCode.Insert) then
+				toggle()
+			end
+		end)
+	end
+	if protectExistingAlias then
+		for _, child in TextChatService:GetChildren() do
+			if
+				child.Name == "AdminCommand"
+				or (
+					child:IsA("TextChatCommand")
+					and (string.lower(child.PrimaryAlias) == "/admin" or string.lower(child.SecondaryAlias) == "/admin")
+				)
+			then
+				return
+			end
+		end
+	end
+	local command = Instance.new("TextChatCommand")
+	command.Name = "AdminCommand"
+	command.PrimaryAlias = "/admin"
+	command.Triggered:Connect(toggle)
+	command.Parent = TextChatService
+end
+
 function AdminController:Start(): ()
+	local scoped = SceneProfile.Enabled or AdminProfile.Enabled
 	remote = Remotes.event(Remotes.Events.Admin)
 	remote.OnClientEvent:Connect(function(mode: unknown, text: unknown)
 		if mode == "enabled" then
@@ -141,23 +173,18 @@ function AdminController:Start(): ()
 				build()
 				if gui then
 					addToggleButton(gui)
+					if scoped then
+						bindControls(true)
+					end
 				end
 			end
 		elseif mode == "result" and status and typeof(text) == "string" then
 			status.Text = text
 		end
 	end)
-	-- Backquote or Insert (F9 is the Roblox developer console).
-	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if not processed and (input.KeyCode == Enum.KeyCode.Backquote or input.KeyCode == Enum.KeyCode.Insert) then
-			toggle()
-		end
-	end)
-	local command = Instance.new("TextChatCommand")
-	command.Name = "AdminCommand"
-	command.PrimaryAlias = "/admin"
-	command.Triggered:Connect(toggle)
-	command.Parent = TextChatService
+	if not scoped then
+		bindControls(false)
+	end
 	-- The server may not be listening yet at the first try, so ask again until it answers.
 	task.spawn(function()
 		for _ = 1, 15 do

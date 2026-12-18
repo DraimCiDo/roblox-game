@@ -8,6 +8,9 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage.Shared.Network.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local SceneProfile = require(ReplicatedStorage.Shared.Config.LocalScenePreview)
+local AdminProfile = require(ReplicatedStorage.Shared.Config.LocalPreviewAdmin)
+local LocalAdminPolicy = require(ReplicatedStorage.Shared.Util.LocalAdminPolicy)
 local AdminLogic = require(script.Parent.Parent.Gameplay.AdminLogic)
 local State = require(script.Parent.Parent.Gameplay.State)
 local View = require(script.Parent.Parent.Gameplay.View)
@@ -21,6 +24,20 @@ local AdminService = {}
 local lastCommandAt: { [Player]: number } = {}
 
 local function allowed(player: Player): boolean
+	if SceneProfile.Enabled or AdminProfile.Enabled then
+		local session = State.sessions[player]
+		return LocalAdminPolicy.available(
+			SceneProfile.Enabled,
+			AdminProfile.Enabled,
+			RunService:IsStudio(),
+			game.PlaceId,
+			Workspace:GetAttribute("UseCloudDataInStudio")
+		) and player.Parent == Players and player.UserId > 0 and AdminLogic.isAdmin(
+			player.UserId,
+			false,
+			Rules.Admins
+		) and session ~= nil and session.Initialized and session.Plot.Mode == "External" and Data:Get(player) ~= nil
+	end
 	return AdminLogic.isAdmin(player.UserId, RunService:IsStudio(), Rules.Admins)
 end
 
@@ -31,6 +48,9 @@ function AdminService:Start(): ()
 			return
 		end
 		if argument ~= nil and (typeof(argument) ~= "string" or #argument > 16) then
+			return
+		end
+		if (SceneProfile.Enabled or AdminProfile.Enabled) and not LocalAdminPolicy.approvedCommand(command) then
 			return
 		end
 		if not allowed(player) then

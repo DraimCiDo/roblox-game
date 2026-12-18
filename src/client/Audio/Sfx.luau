@@ -6,6 +6,7 @@ local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Sounds = require(ReplicatedStorage.Shared.Config.Sounds)
+local LocalScenePreview = require(ReplicatedStorage.Shared.Config.LocalScenePreview)
 
 -- Воспроизведение звуков интерфейса (2D) и мира (3D). Если ассет не загрузился, играет встроенный запасной звук.
 local Sfx = {}
@@ -55,6 +56,9 @@ end
 
 -- Звук интерфейса без позиции.
 function Sfx.play(name: string, pitch: number?): ()
+	if LocalScenePreview.Enabled then
+		return
+	end
 	if throttled(name) then
 		return
 	end
@@ -78,6 +82,9 @@ end
 
 -- Звук мира: затухает с расстоянием от источника.
 function Sfx.playAt(name: string, target: Instance?, pitch: number?): ()
+	if LocalScenePreview.Enabled then
+		return
+	end
 	local part = if target then anchorOf(target) else nil
 	if not part then
 		Sfx.play(name, pitch)
@@ -101,6 +108,9 @@ end
 
 -- Проверяет доступность всех ассетов; недоступные заменяются запасными звуками движка.
 function Sfx.preload(): ()
+	if LocalScenePreview.Enabled then
+		return
+	end
 	task.spawn(function()
 		for name, cue in Sounds do
 			local probe = Instance.new("Sound")

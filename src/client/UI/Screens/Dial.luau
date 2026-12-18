@@ -132,7 +132,7 @@ function Dial.render(round: Round, stop: () -> ()): ()
 
 	Components.Live.Dial = { Needle = needle, Time = time, Glow = glow }
 	if side then
-		local button = Style.button(side, Texts.dialStop, stop, true, "primary")
+		local button = Style.button(side, Texts.dialStop, stop, true, "primary", "fixed")
 		button.AnchorPoint = Vector2.new(0.5, 0.5)
 		button.Position = UDim2.fromScale(0.5, 0.5)
 		button.Size = UDim2.new(1, -20, 1, -20)
@@ -143,7 +143,7 @@ function Dial.render(round: Round, stop: () -> ()): ()
 		local hint = Components.line(group, Texts.dialHelp, 16, Style.Muted)
 		hint.TextXAlignment = Enum.TextXAlignment.Center
 		hint.LayoutOrder = 4
-		Components.command(Texts.dialStop, stop, true, "primary")
+		Components.command(Texts.dialStop, stop, true, "primary", "fixed")
 	end
 end
 

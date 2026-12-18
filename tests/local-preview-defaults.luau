@@ -1,0 +1,11 @@
+--!strict
+local profile = require("../src/shared/Config/LocalScenePreview")
+local admin = require("../src/shared/Config/LocalPreviewAdmin")
+local site = require("../src/server/Config/LocalPreviewSite")
+local storage = require("../src/server/Config/LocalPreviewStorage")
+local collections = require("../src/server/Config/LocalPreviewCollections")
+local vehicle = require("../src/server/Config/LocalPreviewVehicleCase")
+assert(profile.Enabled == false and admin.Enabled == false)
+assert(site.Scene == nil and site.Spawn == nil and site.SmallDisplays == nil)
+assert(storage.Layout == nil and collections.Layout == nil and vehicle.Layout == nil)
+print("Local preview is disabled and ships no site layout")

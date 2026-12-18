@@ -38,6 +38,9 @@ end
 
 -- Возвращает текущий шаг или nil, когда обучение пройдено.
 function Tutorial.evaluate(data: Types.PlayerData, plot: World.Plot): Step?
+	if plot.Mode == "External" then
+		return nil
+	end
 	if next(data.Perks) ~= nil or data.Opened >= OPENED_TO_FINISH then
 		return nil
 	end

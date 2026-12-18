@@ -165,7 +165,9 @@ function View.sync(player: Player, session: State.Session, scatter: boolean?): (
 	)
 	World.UpdateDisplays(session.Plot, data.Displays)
 	World.SetEffect(session.Plot, data.Effect)
-	View.updateGuide(player, session, data)
+	if session.Plot.Mode == "Legacy" then
+		View.updateGuide(player, session, data)
+	end
 	View.publish(player)
 end
 

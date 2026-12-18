@@ -12,11 +12,11 @@ export type Module = {
 
 local Loader = {}
 
-function Loader.load(container: Instance): { [string]: Module }
+function Loader.load(container: Instance, allow: { [string]: boolean }?): { [string]: Module }
 	local modules: { [string]: Module } = {}
 
 	for _, child in container:GetChildren() do
-		if child:IsA("ModuleScript") then
+		if child:IsA("ModuleScript") and (not allow or allow[child.Name] == true) then
 			local ok, result = pcall(require, child)
 			if ok then
 				modules[child.Name] = result :: any

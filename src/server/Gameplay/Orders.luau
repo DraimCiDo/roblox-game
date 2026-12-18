@@ -54,14 +54,18 @@ function Orders.tick(player: Player, session: State.Session, now: number): ()
 			order.Stage = "delivery"
 			order.Deadline = now + Economy.deliveryTime(order, data)
 		end)
-		Audio.at(session.Plot.Clear, "whoosh")
+		if session.Plot.Mode == "Legacy" then
+			Audio.at(session.Plot.Clear, "whoosh")
+		end
 		View.sync(player, session)
 	elseif order.Stage == "delivery" and now >= order.Deadline then
 		Data:Update(player, function()
 			order.Stage = "sealed"
 			order.Deadline = 0
 		end)
-		Audio.at(session.Plot.Clear, "thud")
+		if session.Plot.Mode == "Legacy" then
+			Audio.at(session.Plot.Clear, "thud")
+		end
 		View.sync(player, session)
 	elseif order.Stage == "sealed" and order.DialStarted > 0 then
 		Opening.tickDial(player, session, order, data, now)

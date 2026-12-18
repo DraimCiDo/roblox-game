@@ -39,7 +39,7 @@ local Layouts: { [Model]: Layout } = setmetatable({}, { __mode = "k" }) :: any
 
 -- ============ Публичный интерфейс ============
 
-function Containers.build(order: Types.Order, use: Use, kit: Kit): (Model, { Part })
+function Containers.build(order: Types.Order, use: Use, kit: Kit, useTextures: boolean?): (Model, { Part })
 	local model = Instance.new("Model")
 	model.Name = if order.Variant then Catalog.Variants[order.Kind] else Catalog.Containers[order.Kind]
 	local layout: Layout = { Rest = {}, Hinges = {}, Named = {}, Groups = {}, Center = Vector3.zero }
@@ -56,7 +56,9 @@ function Containers.build(order: Types.Order, use: Use, kit: Kit): (Model, { Par
 	else
 		buildSecret(b, openParts)
 	end
-	skinAll(model, order.Kind)
+	if useTextures ~= false then
+		skinAll(model, order.Kind)
+	end
 	Layouts[model] = layout
 	model.WorldPivot = CFrame.new()
 	return model, openParts

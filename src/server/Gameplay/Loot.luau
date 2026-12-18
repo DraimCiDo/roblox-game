@@ -81,7 +81,7 @@ function Loot.act(
 	then
 		-- The "Auto-collect" pass skips the proximity check: it works from anywhere.
 		local anywhere = action == "quickCollect" and data.Passes.autoCollect == true
-		if not anywhere and not World.Near(player, plot.Button, Rules.Range.Station) then
+		if plot.Mode == "External" or (not anywhere and not World.Near(player, plot.Button, Rules.Range.Station)) then
 			State.tell(player, Texts.goToLootPanel)
 			return false
 		end

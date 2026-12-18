@@ -25,6 +25,11 @@ local Hall = require(script.Parent.Parent.World.Hall)
 local ContainerAssets = require(script.Parent.Parent.Visuals.Containers.Assets)
 local ItemAssets = require(script.Parent.Parent.World.ItemAssets)
 local World = require(script.Parent.Parent.World.World)
+local ExternalScene = require(script.Parent.Parent.World.ExternalScene)
+local ExternalStorage = require(script.Parent.Parent.World.ExternalStorage)
+local ExternalCollections = require(script.Parent.Parent.World.ExternalCollections)
+local StorageProfile = require(script.Parent.Parent.Config.LocalPreviewStorage)
+local CollectionsProfile = require(script.Parent.Parent.Config.LocalPreviewCollections)
 local Data = require(script.Parent.PlayerDataService)
 local MonetizationService = require(script.Parent.MonetizationService)
 
@@ -70,12 +75,63 @@ function SimulatorService:Use(player: Player, action: string, argument: string?,
 		session.RemoteAt = now
 	end
 	local plot = session.Plot
+	if
+		plot.Mode == "External"
+		and action ~= "menu"
+		and action ~= "buy"
+		and action ~= "open"
+		and action ~= "pickup"
+		and action ~= "setVolume"
+		and action ~= "sell"
+		and action ~= "collection"
+		and action ~= "display"
+		and action ~= "removeDisplay"
+	then
+		return
+	end
+	if plot.Mode == "External" and (action == "sell" or (action == "menu" and argument == "inventory")) then
+		if
+			not ExternalStorage.authorized(
+				Workspace,
+				StorageProfile.Layout,
+				plot.Stations.inventory,
+				action,
+				argument,
+				physical
+			)
+		then
+			return
+		end
+	end
+	if plot.Mode == "External" and (action == "collection" or (action == "menu" and argument == "collections")) then
+		if
+			not ExternalCollections.authorized(
+				Workspace,
+				plot.Model,
+				CollectionsProfile.Layout,
+				plot.Stations.collections,
+				action,
+				argument,
+				physical
+			)
+		then
+			return
+		end
+	end
+	if plot.Mode == "External" and (action == "display" or action == "removeDisplay") then
+		if physical or not Plots.standPart(plot, extra) then
+			return
+		end
+	end
 	if action == "menu" then
 		if not physical or not argument then
 			return
 		end
 		local station = Plots.menuPart(plot, argument)
-		if station and World.Near(player, station, Rules.Range.Station) then
+		local range = if plot.Mode == "External" and Plots.standPart(plot, argument)
+			then Rules.Range.Stand
+			else Rules.Range.Station
+		if station and World.Near(player, station, range) then
 			State.interface:FireClient(player, "menu", argument)
 		end
 		return
@@ -133,16 +189,25 @@ end
 function SimulatorService:Start(): ()
 	State.changed = Remotes.event(Remotes.Events.DataChanged)
 	State.interface = Remotes.event(Remotes.Events.Interface)
-	ItemAssets.preload()
-	ContainerAssets.preload()
-	State.plots = World.Build(function(index, player, action, argument)
+	local function use(index: number, player: Player, action: string, argument: string?)
 		local session = State.sessions[player]
 		if session and session.Plot.Rank == index then
 			SimulatorService:Use(player, action, argument, true, nil)
 		end
-	end)
+	end
+	if ExternalScene.Enabled then
+		local externalPlots = World.BuildExternal(use)
+		if not externalPlots then
+			return
+		end
+		State.plots = externalPlots
+	else
+		ItemAssets.preload()
+		ContainerAssets.preload()
+		State.plots = World.Build(use)
+	end
 	local plots = State.plots
-	if #plots > 0 then
+	if not ExternalScene.Enabled and #plots > 0 then
 		local sum = Vector3.zero
 		for _, plot in plots do
 			sum += plot.Spawn.Position
@@ -185,14 +250,20 @@ function SimulatorService:Start(): ()
 	for _, player in Players:GetPlayers() do
 		task.spawn(occupy, player)
 	end
-	Rankings.start()
+	if not ExternalScene.Enabled then
+		Rankings.start()
+	end
 	while true do
 		local now = Workspace:GetServerTimeNow()
 		for player, session in State.sessions do
-			World.RecoverFromShaft(player, plots)
+			if not ExternalScene.Enabled then
+				World.RecoverFromShaft(player, plots)
+			end
 			Orders.tick(player, session, now)
-			Rewards.payGallery(player, session, now)
-			Rewards.trackPlaytime(player, session, now)
+			if not ExternalScene.Enabled then
+				Rewards.payGallery(player, session, now)
+				Rewards.trackPlaytime(player, session, now)
+			end
 		end
 		task.wait(Rules.TickInterval)
 	end

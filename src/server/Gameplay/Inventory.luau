@@ -88,7 +88,8 @@ function Inventory.act(
 		if not stand or not index or data.Displays[slotKey] then
 			return false
 		end
-		if Catalog.Items[item.Kind].Size ~= Catalog.DisplaySizes[index] then
+		local definition = Catalog.Items[item.Kind]
+		if not definition or definition.Size ~= Catalog.DisplaySizes[index] then
 			return false
 		end
 		if not World.Near(player, stand, Rules.Range.Stand) then

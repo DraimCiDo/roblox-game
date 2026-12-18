@@ -19,7 +19,7 @@ local CONTAINER_PIVOT_HEIGHT = 1.05
 -- Largest side of a container while it is inside the pipe, and the radius of the bend.
 local PIPE_FIT = 4.2
 local PIPE_BEND = 3.5
-export type Plot = {
+type PlotState = {
 	Model: Model,
 	Pad: CFrame,
 	Owner: { TextLabel },
@@ -36,6 +36,13 @@ export type Plot = {
 	DeliveryMotion: Tween?,
 	Loot: { [string]: Model },
 	LootPositions: { [string]: Vector3 },
+	Spawn: SpawnLocation,
+	OpenParts: { Part },
+}
+
+export type ExternalPlot = PlotState & { Mode: "External" }
+export type LegacyPlot = PlotState & {
+	Mode: "Legacy",
 	Clear: Part,
 	Button: Part,
 	Upper: { Part },
@@ -48,8 +55,6 @@ export type Plot = {
 	DisposalPoint: Part,
 	GateSignals: { [string]: Part },
 	GateLights: { [string]: PointLight },
-	Spawn: SpawnLocation,
-	OpenParts: { Part },
 	Kit: Sector.Kit,
 	-- Затвор камеры Backrooms в конце трубы: открыт только пока контейнер вылетает (необязательный).
 	BackroomsDoors: { Part },
@@ -57,7 +62,9 @@ export type Plot = {
 	BackroomsLamps: { Part },
 }
 
-local function moveGate(plot: Plot, name: string, open: boolean, duration: number?): ()
+export type Plot = ExternalPlot | LegacyPlot
+
+local function moveGate(plot: LegacyPlot, name: string, open: boolean, duration: number?): ()
 	local state = if open then "open" else "closed"
 	if plot.Gates[name] == state then
 		return
@@ -203,7 +210,7 @@ local BACKROOMS_LAMP_OFF = Color3.fromRGB(70, 66, 52)
 
 -- Затвор Backrooms: створки разъезжаются в стороны (каждая на свою ширину), лампы внутри загораются.
 -- Закрытый затвор полностью скрывает камеру — Backrooms видны только во время вылета контейнера.
-local function setBackrooms(plot: Plot, open: boolean): ()
+local function setBackrooms(plot: LegacyPlot, open: boolean): ()
 	for _, door in plot.BackroomsDoors do
 		local closed = plot.BackroomsFrames[door]
 		local pairCenter = Vector3.zero
@@ -242,7 +249,7 @@ local function pipePoint(entry: Vector3, outlet: Vector3, share: number): Vector
 	return after:Lerp(outlet, (distance - run - bend) / drop)
 end
 
-local function deliverThroughPipe(plot: Plot, model: Model, base: CFrame, remaining: number): Tween?
+local function deliverThroughPipe(plot: LegacyPlot, model: Model, base: CFrame, remaining: number): Tween?
 	if remaining <= 0 then
 		model:PivotTo(base)
 		return nil

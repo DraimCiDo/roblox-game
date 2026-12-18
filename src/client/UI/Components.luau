@@ -242,8 +242,14 @@ function Components.line(parent: Instance, value: string, size: number, color: C
 	return field
 end
 
-function Components.command(value: string, callback: () -> (), enabled: boolean?, tone: Style.ButtonTone?): TextButton
-	local control = Style.button(content, value, callback, enabled, tone)
+function Components.command(
+	value: string,
+	callback: () -> (),
+	enabled: boolean?,
+	tone: Style.ButtonTone?,
+	motion: Style.ButtonMotion?
+): TextButton
+	local control = Style.button(content, value, callback, enabled, tone, motion)
 	control.TextSize = 20
 	control.Size = UDim2.new(1, -9, 0, 58)
 	Components.append(control)

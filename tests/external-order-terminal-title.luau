@@ -1,0 +1,10 @@
+--!strict
+local fs = require("@lune/fs")
+local Texts = require("../src/shared/Config/Texts/World")
+local world = fs.readFile("src/server/World/World.luau")
+local props = fs.readFile("src/server/World/Props.luau")
+assert(Texts.orderTerminalTitle == "Терминал заказов")
+assert(world:find("prompt(promptAnchor, Texts.open, Texts.orderTerminalTitle", 1, true))
+assert(not world:find("prompt(promptAnchor, Texts.open, anchors.Terminal.Name", 1, true))
+assert(props:find("result.ObjectText = title", 1, true))
+print("External order terminal prompt uses localized title, not the authored instance name")

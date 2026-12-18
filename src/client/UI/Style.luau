@@ -8,6 +8,7 @@ local Theme = require(ReplicatedStorage.Shared.Config.UiTheme)
 local Sfx = require(script.Parent.Parent.Audio.Sfx)
 
 export type ButtonTone = "primary" | "neutral" | "reward" | "danger"
+export type ButtonMotion = "bounce" | "fixed"
 
 local Style = {}
 
@@ -156,7 +157,8 @@ function Style.button(
 	caption: string,
 	callback: () -> (),
 	enabled: boolean?,
-	tone: ButtonTone?
+	tone: ButtonTone?,
+	motion: ButtonMotion?
 ): TextButton
 	local control = Instance.new("TextButton")
 	control.Name = caption
@@ -171,34 +173,54 @@ function Style.button(
 	Style.setButton(control, enabled ~= false, tone or "primary")
 	Style.gloss(control)
 
-	local scale = Instance.new("UIScale")
-	scale.Parent = control
-	local function highlight(active: boolean): ()
-		frame.Color = if active then Style.Text else Style.Edge
+	local fixed = motion == "fixed"
+	local scale: UIScale? = nil
+	if not fixed then
+		scale = Instance.new("UIScale")
+		scale.Parent = control
+	end
+	local hovered, selected = false, false
+	local function highlight(): ()
+		frame.Color = if selected or (fixed and hovered) then Style.Text else Style.Edge
 	end
 	control.MouseEnter:Connect(function()
 		if control.Interactable then
-			Style.tween(scale, { Scale = 1.05 }, 0.12, Enum.EasingStyle.Back)
+			if scale then
+				Style.tween(scale, { Scale = 1.05 }, 0.12, Enum.EasingStyle.Back)
+			else
+				hovered = true
+				highlight()
+			end
 			Sfx.play("hover")
 		end
 	end)
 	control.MouseLeave:Connect(function()
-		Style.tween(scale, { Scale = 1 }, 0.1)
-	end)
-	control.SelectionGained:Connect(function()
-		highlight(true)
-	end)
-	control.SelectionLost:Connect(function()
-		highlight(false)
-	end)
-	control.MouseButton1Down:Connect(function()
-		if control.Interactable then
-			Style.tween(scale, { Scale = 0.92 }, 0.06)
+		if scale then
+			Style.tween(scale, { Scale = 1 }, 0.1)
+		else
+			hovered = false
+			highlight()
 		end
 	end)
-	control.MouseButton1Up:Connect(function()
-		Style.tween(scale, { Scale = 1 }, 0.18, Enum.EasingStyle.Back)
+	control.SelectionGained:Connect(function()
+		selected = true
+		highlight()
 	end)
+	control.SelectionLost:Connect(function()
+		selected = false
+		highlight()
+	end)
+	if scale then
+		local buttonScale = scale
+		control.MouseButton1Down:Connect(function()
+			if control.Interactable then
+				Style.tween(buttonScale, { Scale = 0.92 }, 0.06)
+			end
+		end)
+		control.MouseButton1Up:Connect(function()
+			Style.tween(buttonScale, { Scale = 1 }, 0.18, Enum.EasingStyle.Back)
+		end)
+	end
 	control.Activated:Connect(function()
 		if control.Interactable then
 			Sfx.play("click")
