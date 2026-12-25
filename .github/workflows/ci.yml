@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Установить инструменты из rokit.toml
-        uses: CompeyDev/setup-rokit@v0.2.1
+        uses: CompeyDev/setup-rokit@v0.2.2
 
       - name: Установить Wally-пакеты
         run: wally install
